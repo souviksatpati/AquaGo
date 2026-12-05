@@ -1,6 +1,6 @@
 # AquaGo 💧 – Water Delivery Monorepo (3 Portals + Backend)
 
-AquaGo is a full-featured, production-ready drinking water delivery platform built with **React 19 + TypeScript + Vite** (frontend) and **Node.js + Express + TypeScript** (`aquago-server` backend).
+AquaGo is a full-featured, production-ready drinking water delivery platform built with **React 19 + TypeScript + Vite** (`frontend/`) and **Node.js + Express + TypeScript** (`backend/`).
 
 ---
 
@@ -38,6 +38,11 @@ Input fields start blank by default. If `VITE_DEMO_MODE=true` is set in `.env`, 
 
 ## 🚀 Running the Project
 
+### Install All Dependencies
+```bash
+npm run install:all
+```
+
 ### Start Both Frontend and Backend Concurrently
 ```bash
 npm run dev
@@ -47,9 +52,9 @@ npm run dev
 
 ### Run Automated Backend Tests
 ```bash
-npm test --prefix aquago-server
+npm test
 ```
-Runs 12 comprehensive Vitest tests verifying role isolation, partner lifecycle guards, delivery code verification, and stock integrity.
+Runs Vitest tests verifying role isolation, partner lifecycle guards, delivery code verification, and stock integrity.
 
 ### Build Monorepo (Typecheck + Bundling)
 ```bash

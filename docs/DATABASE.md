@@ -1,6 +1,6 @@
 # AquaGo 💧 Database Architecture & Operations Guide (PostgreSQL + Prisma)
 
-AquaGo uses a hosted **PostgreSQL** database managed through **Prisma ORM**. The backend (`aquago-server/`) implements a repository pattern that allows seamless switching between PostgreSQL and JSON file storage via the `DB_DRIVER` environment variable.
+AquaGo uses a hosted **PostgreSQL** database managed through **Prisma ORM**. The backend (`backend/`) implements a repository pattern that allows seamless switching between PostgreSQL and JSON file storage via the `DB_DRIVER` environment variable.
 
 ---
 
@@ -29,7 +29,7 @@ AquaGo uses a hosted **PostgreSQL** database managed through **Prisma ORM**. The
 
 ## ⚙️ Environment Configuration & Driver Toggle
 
-In `aquago-server/.env`:
+In `backend/.env`:
 ```env
 # Database Driver Selection: "postgres" (default) or "json"
 DB_DRIVER=postgres
@@ -45,13 +45,13 @@ DATABASE_URL="postgresql://username:password@hostname:5432/aquago?sslmode=requir
 
 ## 🛠️ CLI Commands & Workflow
 
-All database operations are available as npm scripts in `aquago-server/package.json` (and proxied from the root `package.json`):
+All database operations are available as npm scripts in `backend/package.json` (and proxied from the root `package.json`):
 
 ### 1. Run Database Migrations in Development
 Applies new schema changes from `prisma/schema.prisma` and creates a versioned migration file:
 ```bash
 npm run db:migrate
-# or in aquago-server:
+# or in backend:
 npx prisma migrate dev
 ```
 
@@ -59,7 +59,7 @@ npx prisma migrate dev
 Regenerates the typed TypeScript Prisma client after schema changes:
 ```bash
 npm run db:generate
-# or in aquago-server:
+# or in backend:
 npx prisma generate
 ```
 
@@ -67,21 +67,21 @@ npx prisma generate
 Seeds the admin account (from `ADMIN_EMAIL` and `ADMIN_PASSWORD`), 5 sample customers, 4 approved partners, 2 pending partners, 3 products, inventory buckets, and 20 sample orders. Safe to run multiple times:
 ```bash
 npm run db:seed
-# or in aquago-server:
+# or in backend:
 npx tsx src/seed/seed.ts
 ```
 
 ### 4. Import Existing JSON Data to PostgreSQL (One-time)
-Transfers all data from legacy `aquago-server/data/*.json` files into PostgreSQL tables:
+Transfers all data from legacy `backend/data/*.json` files into PostgreSQL tables:
 ```bash
-npm run db:import-json --prefix aquago-server
+npm run db:import-json --prefix backend
 ```
 
 ### 5. Inspect Data with Prisma Studio (Visual GUI)
 Opens a web-based GUI in your browser to view, search, and edit database rows:
 ```bash
 npm run db:studio
-# or in aquago-server:
+# or in backend:
 npx prisma studio
 ```
 Prisma Studio opens at: [http://localhost:5555](http://localhost:5555)
@@ -90,7 +90,7 @@ Prisma Studio opens at: [http://localhost:5555](http://localhost:5555)
 Drops the database, creates fresh tables, and reapplies all migrations:
 ```bash
 npm run db:reset
-# or in aquago-server:
+# or in backend:
 npx prisma migrate reset
 ```
 
