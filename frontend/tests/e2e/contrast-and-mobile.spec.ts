@@ -52,6 +52,12 @@ test.describe('Axe-Core Color Contrast & Mobile Landing/Login Verification', () 
     const page = await context.newPage();
 
     // 1. Measure landing height at 390x844
+    const consoleErrors: string[] = [];
+    page.on('console', (msg) => {
+      if (msg.type() === 'error') consoleErrors.push(msg.text());
+    });
+    page.on('pageerror', (err) => consoleErrors.push(err.message));
+
     await page.goto('/?noloader=1', { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('footer', { timeout: 10000 });
     await page.waitForTimeout(300);
@@ -60,27 +66,105 @@ test.describe('Axe-Core Color Contrast & Mobile Landing/Login Verification', () 
     expect(height390).toBeLessThanOrEqual(Math.round(4591 * 0.6)); // >= 40% shorter (<= 2755px)
     expect(height390).toBeLessThanOrEqual(844 * 4); // <= 4 screens
 
-    // Check 0 price/rupee text on landing
+    // Check 0 price/rupee text and 0 product/jar elements on landing
     const landingText = await page.evaluate(() => document.body.innerText);
     expect(landingText).not.toMatch(/₹|\bRs\.?\b|\bprice\b|\bpricing\b|per 20L/i);
+    expect(landingText).not.toMatch(/Mineral water|Our Products|Fresh Water On Demand|\b20L\b/i);
+
+    await expect(page.locator('.product-compact-card')).toHaveCount(0);
+    await expect(page.locator('#services, #products, #why-us')).toHaveCount(0);
+    await expect(page.locator('a[href*="#services"], a[href*="#products"]')).toHaveCount(0);
+    await expect(page.locator('.navbar-links .nav-link, .footer-nav-list button').filter({ hasText: /^Services$/i })).toHaveCount(0);
+
+    // Only one Order button on the landing page: the hero CTA
+    const orderButtons = await page.locator('button, a').filter({ hasText: /\bOrder\b/i }).allInnerTexts();
+    expect(orderButtons.map((t) => t.trim())).toEqual(['Order Water Now']);
+
+    // Check 0 broken images
+    const brokenImages = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('img')).filter((img) => img.naturalWidth === 0).length
+    );
+    expect(brokenImages).toBe(0);
+
+    // Verify seamless transition between #faqs, .footer-ocean-seam, and footer (light)
+    const verifySeam = async (themeLabel: string) => {
+      const seamStats = await page.evaluate(() => {
+        const faqs = document.getElementById('faqs');
+        const seam = document.querySelector('.footer-ocean-seam') as HTMLElement | null;
+        const footer = document.querySelector('footer');
+        const waves = seam?.querySelector('.ocean-waves-root') as HTMLElement | null;
+        if (!faqs || !seam || !footer || !waves) return null;
+        const fRect = faqs.getBoundingClientRect();
+        const sRect = seam.getBoundingClientRect();
+        const ftRect = footer.getBoundingClientRect();
+        const wRect = waves.getBoundingClientRect();
+        return {
+          faqsBg: getComputedStyle(faqs).backgroundColor,
+          seamBg: getComputedStyle(seam).backgroundColor,
+          waveFront: getComputedStyle(waves).getPropertyValue('--wave-front').trim().toLowerCase(),
+          footerBg: getComputedStyle(footer).backgroundColor,
+          faqsBottomToSeamTop: Math.abs(sRect.top - fRect.bottom),
+          seamBottomToFooterTop: Math.abs(ftRect.top - sRect.bottom),
+          wavesHeight: wRect.height,
+        };
+      });
+      expect(seamStats, `[${themeLabel}] seam elements missing`).not.toBeNull();
+      expect(seamStats!.seamBg, `[${themeLabel}] seam bg must match #faqs bg`).toBe(seamStats!.faqsBg);
+      expect(seamStats!.waveFront, `[${themeLabel}] --wave-front must match footer`).toBe('#042238');
+      expect(seamStats!.footerBg, `[${themeLabel}] footer bg`).toBe('rgb(4, 34, 56)');
+      expect(seamStats!.faqsBottomToSeamTop, `[${themeLabel}] gap between #faqs and seam`).toBeLessThanOrEqual(1);
+      expect(seamStats!.seamBottomToFooterTop, `[${themeLabel}] gap between seam and footer`).toBeLessThanOrEqual(2);
+      expect(seamStats!.wavesHeight, `[${themeLabel}] OceanWaves height`).toBeGreaterThanOrEqual(50);
+    };
+
+    await verifySeam('390-light');
 
     // Screenshots & axe-core on Landing (390x844 & 1280x800, light & dark)
     await checkAxeContrast(page, 'landing-390-light');
-    await page.screenshot({ path: path.join(VERIFY_DIR, 'mobile-landing-light.png'), fullPage: true });
-    await page.locator('footer').scrollIntoViewIfNeeded();
-    await page.screenshot({ path: path.join(VERIFY_DIR, 'mobile-footer-light.png') });
+    await page.screenshot({ path: path.join(VERIFY_DIR, 'landing-390-light.png'), fullPage: true });
+    await page.locator('.footer-ocean-seam').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(VERIFY_DIR, 'seam-390-light.png') });
 
     await page.getByRole('button', { name: /toggle theme/i }).click();
     await page.waitForTimeout(250);
+    await verifySeam('390-dark');
     await checkAxeContrast(page, 'landing-390-dark');
-    await page.screenshot({ path: path.join(VERIFY_DIR, 'mobile-landing-dark.png'), fullPage: true });
+    await page.screenshot({ path: path.join(VERIFY_DIR, 'landing-390-dark.png'), fullPage: true });
+    await page.locator('.footer-ocean-seam').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(VERIFY_DIR, 'seam-390-dark.png') });
 
-    await page.setViewportSize({ width: 1280, height: 800 });
+    // 360x740 landing screenshots (light & dark)
+    await page.setViewportSize({ width: 360, height: 740 });
     await page.waitForTimeout(200);
-    await checkAxeContrast(page, 'landing-1280-dark');
+    await page.screenshot({ path: path.join(VERIFY_DIR, 'landing-360-dark.png'), fullPage: true });
     await page.getByRole('button', { name: /toggle theme/i }).click();
     await page.waitForTimeout(200);
+    await page.screenshot({ path: path.join(VERIFY_DIR, 'landing-360-light.png'), fullPage: true });
+
+    // 1280x800 landing contrast + seam screenshots (light & dark)
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(200);
+    await verifySeam('1280-light');
     await checkAxeContrast(page, 'landing-1280-light');
+    await page.locator('.footer-ocean-seam').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(VERIFY_DIR, 'seam-1280-light.png') });
+
+    await page.getByRole('button', { name: /toggle theme/i }).click();
+    await page.waitForTimeout(200);
+    await verifySeam('1280-dark');
+    await checkAxeContrast(page, 'landing-1280-dark');
+    await page.locator('.footer-ocean-seam').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(150);
+    await page.screenshot({ path: path.join(VERIFY_DIR, 'seam-1280-dark.png') });
+
+    // Switch back to light before login tests
+    await page.getByRole('button', { name: /toggle theme/i }).click();
+    await page.waitForTimeout(200);
+
+    expect(consoleErrors, `Console errors on landing: ${consoleErrors.join('; ')}`).toEqual([]);
 
     // 2. Unified Login + Google 4-color SVG check at 360x740 & 390x844
     await page.setViewportSize({ width: 360, height: 740 });

@@ -107,7 +107,7 @@ export default function HeroWaveSection() {
             {/* Clear, High-Converting Hero Description */}
             <p className="hero-ocean-description">
               Certified 10-stage RO+UV mineral-balanced drinking water delivered to your home
-              and office within 2 hours. Clean 20L jars, cold water cans, and easy online ordering.
+              and office within 2 hours. Hygienic sealed water jars and easy online ordering.
             </p>
 
             {/* Call to Action Button */}

@@ -11,29 +11,24 @@ import {
   Moon,
   Home,
   Info,
-  Droplets,
   HelpCircle,
   Phone,
   MessageCircle,
   MapPin,
   Clock,
   User,
-  Sparkles,
-  ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { APP_CONFIG } from '../config';
 import { apiCustomer } from '../services/api';
 import { Button } from '../components/ui';
+import OceanWaves from '../components/OceanWaves';
 
 const NAV_LINKS = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'about', label: 'About', icon: Info },
-  { id: 'services', label: 'Services', icon: Droplets },
-  { id: 'why-us', label: 'Why Us', icon: Sparkles },
   { id: 'faqs', label: 'FAQs', icon: HelpCircle },
-  { id: 'contact', label: 'Contact', icon: Phone },
 ];
 
 export default function PublicLayout() {
@@ -89,7 +84,7 @@ export default function PublicLayout() {
     const handleScroll = () => {
       setScrolled(window.scrollY > 20);
 
-      const sections = ['faqs', 'services', 'about', 'home'];
+      const sections = ['faqs', 'about', 'home'];
       const scrollPos = window.scrollY + 180;
 
       for (const secId of sections) {
@@ -226,21 +221,6 @@ export default function PublicLayout() {
               {isAuthenticated ? 'My Account' : 'Login / Sign up'}
             </Button>
 
-            {/* High-Contrast Black Pill "ORDER NOW" CTA */}
-            <Button
-              variant="primary"
-              size="sm"
-              className="btn-nav-order-demo desktop-only"
-              onClick={() => {
-                if (!isAuthenticated) navigate('/login');
-                else navigate('/portal');
-              }}
-              aria-label="Order Water Now"
-              rightIcon={<ArrowRight size={14} />}
-            >
-              ORDER NOW
-            </Button>
-
             {/* Mobile Hamburger Toggle Button */}
             <Button
               variant="icon"
@@ -326,15 +306,13 @@ export default function PublicLayout() {
         <Outlet />
       </main>
 
+      {/* Seamless OceanWaves transition from FAQs into Footer */}
+      <div className="footer-ocean-seam" aria-hidden="true">
+        <OceanWaves variant="section" />
+      </div>
+
       {/* ─── REDESIGNED MODERN DEEP-TEAL FOOTER ─── */}
       <footer id="contact" className="footer modern-teal-footer">
-        {/* Top Wave-Shaped Edge */}
-        <div className="footer-top-wave" aria-hidden="true">
-          <svg viewBox="0 0 1440 80" preserveAspectRatio="none" className="footer-wave-svg">
-            <path d="M0,32 C240,64 480,10 720,40 C960,70 1200,20 1440,32 L1440,80 L0,80 Z" />
-          </svg>
-        </div>
-
         {/* Ambient Faint Bubbles Pattern */}
         <div className="footer-bubbles-layer" aria-hidden="true" />
 
@@ -405,11 +383,6 @@ export default function PublicLayout() {
                 <li>
                   <Button variant="ghost" size="sm" className="footer-text-link" onClick={() => scrollToSection('about')}>
                     About
-                  </Button>
-                </li>
-                <li>
-                  <Button variant="ghost" size="sm" className="footer-text-link" onClick={() => scrollToSection('services')}>
-                    Services
                   </Button>
                 </li>
                 <li>
