@@ -25,6 +25,7 @@ import { isGoogleAuthEnabled, getGoogleOAuthStartUrl } from '../../auth/googleAu
 import SwipeToLogin from '../../components/auth/SwipeToLogin';
 import { evaluatePasswordStrength } from '../../components/auth/WaterAuthShell';
 import { Button } from '../../components/ui';
+import OceanWaves from '../../components/OceanWaves';
 import type { NotificationType } from '../../types';
 
 export type UnifiedRole = 'customer' | 'dealer' | 'partner' | 'admin';
@@ -334,16 +335,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
       <div className="water-auth-bg" aria-hidden="true">
         <div className="water-ripple ripple-1" />
         <div className="water-ripple ripple-2" />
-        <svg className="water-wave-svg" viewBox="0 0 1440 220" preserveAspectRatio="none">
-          <path
-            d="M0,128 C240,210 480,46 720,120 C960,194 1200,70 1440,128 L1440,220 L0,220 Z"
-            className="wave-fill-back"
-          />
-          <path
-            d="M0,156 C320,86 640,218 960,144 C1200,90 1340,150 1440,170 L1440,220 L0,220 Z"
-            className="wave-fill-front"
-          />
-        </svg>
+        <OceanWaves variant="auth" />
       </div>
 
       {/* Compact Top Utility Bar */}

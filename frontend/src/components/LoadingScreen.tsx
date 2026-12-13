@@ -3,6 +3,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import { useEffect, useState } from 'react';
+import OceanWaves from './OceanWaves';
 
 export default function LoadingScreen() {
   const [removed, setRemoved] = useState(() => {
@@ -81,9 +82,6 @@ export default function LoadingScreen() {
 
   if (removed) return null;
 
-  // 16 splash water droplet particles along right wall
-  const droplets = Array.from({ length: 16 }, (_, i) => i);
-
   return (
     <div
       id="sea-loader"
@@ -122,56 +120,7 @@ export default function LoadingScreen() {
       </div>
 
       {/* ─── BIG SEA WAVES SWELL & SPLASH SYSTEM ─── */}
-      <div
-        className="sea-waves-stage"
-        style={{
-          transform: `translateY(${Math.max(0, 18 - (progress / 100) * 18)}px)`,
-        }}
-        aria-hidden="true"
-      >
-        {/* Layer 1: Back Deep Ocean Wave */}
-        <div className="sea-wave-layer wave-deep">
-          <svg viewBox="0 0 1600 320" preserveAspectRatio="none" className="swell-svg">
-            <path d="M0,120 C320,40 680,200 1020,110 C1280,40 1480,180 1600,120 L1600,320 L0,320 Z" />
-          </svg>
-        </div>
-
-        {/* Layer 2: Mid Swell Wave (Rolling from Left to Right Wall) */}
-        <div className="sea-wave-layer wave-mid">
-          <svg viewBox="0 0 1600 320" preserveAspectRatio="none" className="swell-svg">
-            <path d="M0,150 C280,240 620,60 960,170 C1240,260 1440,80 1600,150 L1600,320 L0,320 Z" />
-          </svg>
-        </div>
-
-        {/* Layer 3: Massive Front Swell (30-35% Screen Height) */}
-        <div className="sea-wave-layer wave-front">
-          <svg viewBox="0 0 1600 320" preserveAspectRatio="none" className="swell-svg">
-            <path d="M0,170 C360,90 740,240 1100,130 C1340,50 1500,200 1600,170 L1600,320 L0,320 Z" />
-          </svg>
-        </div>
-
-        {/* ─── RIGHT WALL CRASHING SPLASH & WATER COLUMN ─── */}
-        <div className="sea-wall-splash">
-          {/* Rising water column at right edge */}
-          <div className="splash-column" />
-
-          {/* 16 flying droplet particles */}
-          <div className="splash-droplets-container">
-            {droplets.map((idx) => (
-              <span
-                key={idx}
-                className={`splash-drop drop-${idx + 1}`}
-                style={{
-                  '--i': idx,
-                  '--dx': `${(idx % 4) * 8 - 18}px`,
-                  '--dy': `${-40 - (idx * 6)}px`,
-                  '--delay': `${(idx * 0.05).toFixed(2)}s`,
-                } as React.CSSProperties}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
+      <OceanWaves variant="loader" />
     </div>
   );
 }

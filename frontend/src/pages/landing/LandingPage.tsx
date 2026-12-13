@@ -11,6 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { SERVICE_PRODUCTS, APP_CONFIG } from '../../config';
 import { apiCustomer } from '../../services/api';
 import HeroWaveSection from '../../components/landing/HeroWaveSection';
+import OceanWaves from '../../components/OceanWaves';
 import { Button } from '../../components/ui';
 
 interface LandingPageProps {
@@ -161,11 +162,8 @@ export default function LandingPage({ onNotify: _onNotify }: LandingPageProps = 
 
       {/* ─── C.1 ABOUT SECTION: PURE HEALTH IN EVERY DROP (With Wave Dividers) ─── */}
       <section className="about-redesign-section" id="about" ref={addSectionRef}>
-        {/* Top Wave-Shaped Divider */}
         <div className="section-wave-top" aria-hidden="true">
-          <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="section-wave-svg">
-            <path d="M0,0 C360,50 720,10 1080,45 C1260,60 1380,20 1440,30 L1440,60 L0,60 Z" />
-          </svg>
+          <OceanWaves variant="section" />
         </div>
 
         <div className="container about-container">
@@ -238,9 +236,7 @@ export default function LandingPage({ onNotify: _onNotify }: LandingPageProps = 
 
         {/* Bottom Wave-Shaped Divider */}
         <div className="section-wave-bottom" aria-hidden="true">
-          <svg viewBox="0 0 1440 60" preserveAspectRatio="none" className="section-wave-svg">
-            <path d="M0,30 C280,10 640,55 980,25 C1180,5 1360,40 1440,25 L1440,60 L0,60 Z" />
-          </svg>
+          <OceanWaves variant="section" />
         </div>
       </section>
 

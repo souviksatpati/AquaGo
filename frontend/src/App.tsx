@@ -16,6 +16,7 @@ import type { NotificationType } from './types';
 import './styles/base.css';
 import './App.css';
 import './styles/prompt2.css';
+import './styles/ocean-waves.css';
 
 // ─── LAZY LOADED ROUTE CHUNKS ───
 // Public & Landing

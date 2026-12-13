@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { Button } from '../ui';
+import OceanWaves from '../OceanWaves';
 
 const TYPED_MESSAGES = [
   '10-Stage RO+UV Certified Pure Water',
@@ -143,48 +144,8 @@ export default function HeroWaveSection() {
         </div>
       </div>
 
-      {/* ─── 3. CONTINUOUS FLOWING ANIMATED WATER WAVES (CSS/SVG) ─── */}
-      <div className="hero-waves-container" aria-hidden="true">
-        {/* Wave Layer 1 (Deepest Background Wave, slow fluid crawl) */}
-        <div className="ocean-wave-layer wave-layer-back">
-          <svg className="wave-svg-stream" viewBox="0 0 2880 160" preserveAspectRatio="none">
-            <path
-              fill="rgba(56, 189, 248, 0.35)"
-              d="M0,64 C360,110 720,20 1080,75 C1260,105 1380,40 1440,64 C1800,110 2160,20 2520,75 C2700,105 2820,40 2880,64 L2880,160 L0,160 Z"
-            />
-          </svg>
-        </div>
-
-        {/* Wave Layer 2 (Middle Aqua Wave, reverse undulation) */}
-        <div className="ocean-wave-layer wave-layer-mid">
-          <svg className="wave-svg-stream" viewBox="0 0 2880 160" preserveAspectRatio="none">
-            <path
-              fill="rgba(125, 211, 252, 0.55)"
-              d="M0,85 C240,40 600,120 960,60 C1140,30 1320,100 1440,85 C1680,40 2040,120 2400,60 C2580,30 2760,100 2880,85 L2880,160 L0,160 Z"
-            />
-          </svg>
-        </div>
-
-        {/* Wave Layer 3 (Soft Light Blue Crest Wave) */}
-        <div className="ocean-wave-layer wave-layer-front">
-          <svg className="wave-svg-stream" viewBox="0 0 2880 160" preserveAspectRatio="none">
-            <path
-              fill="rgba(224, 242, 254, 0.75)"
-              d="M0,105 C320,70 640,135 1040,85 C1240,60 1360,115 1440,105 C1760,70 2080,135 2480,85 C2680,60 2800,115 2880,105 L2880,160 L0,160 Z"
-            />
-          </svg>
-        </div>
-
-        {/* Wave Layer 4 (Bottom-most Solid Wave merging seamlessly into the page background) */}
-        <div className="ocean-wave-layer wave-layer-solid">
-          <svg className="wave-svg-stream" viewBox="0 0 2880 160" preserveAspectRatio="none">
-            <path
-              className="wave-path-solid"
-              d="M0,115 C360,85 720,140 1080,100 C1260,80 1380,125 1440,115 C1800,85 2160,140 2520,100 C2700,80 2820,125 2880,115 L2880,160 L0,160 Z"
-            />
-          </svg>
-        </div>
-      </div>
+      {/* ─── 3. CONTINUOUS FLOWING ANIMATED OCEAN WAVES ─── */}
+      <OceanWaves variant="hero" />
     </section>
   );
 }
