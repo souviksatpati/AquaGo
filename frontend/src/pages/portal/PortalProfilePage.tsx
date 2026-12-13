@@ -1,12 +1,20 @@
-// ═══════════════════════════════════════════
-//  AquaGo – Customer My Profile Page
-// ═══════════════════════════════════════════
-
 import { useState, useEffect, type FormEvent } from 'react';
-import { User, MapPin, Plus, Trash2, Check, Edit2, Navigation } from 'lucide-react';
+import {
+  User,
+  MapPin,
+  Plus,
+  Trash2,
+  Check,
+  Edit2,
+  Navigation,
+  Phone,
+  Mail,
+  Sparkles,
+} from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiCustomer } from '../../services/api';
 import ChangePasswordCard from '../../components/ChangePasswordCard';
+import { Button, Card, Badge, Input, Modal, EmptyState, Skeleton, PageHeader } from '../../components/ui';
 import type { SavedAddress, NotificationType } from '../../types';
 
 interface PortalProfilePageProps {
@@ -24,14 +32,18 @@ export default function PortalProfilePage({ onNotify }: PortalProfilePageProps) 
   // Saved Addresses
   const [addresses, setAddresses] = useState<SavedAddress[]>([]);
   const [loadingAddresses, setLoadingAddresses] = useState(true);
-  const [showAddrForm, setShowAddrForm] = useState(false);
+  const [showAddrModal, setShowAddrModal] = useState(false);
   const [editingAddrId, setEditingAddrId] = useState<string | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<SavedAddress | null>(null);
+  const [deletingAddr, setDeletingAddr] = useState(false);
+  const [merging, setMerging] = useState(false);
+
   const [addrLabel, setAddrLabel] = useState('Home');
   const [houseFlat, setHouseFlat] = useState('');
   const [street, setStreet] = useState('');
   const [area, setArea] = useState('');
   const [city, setCity] = useState('Bankura');
-  const [pincode, setPincode] = useState('');
+  const [pincode, setPincode] = useState('722150');
   const [addrPhone, setAddrPhone] = useState('');
   const [lat, setLat] = useState<number | undefined>(undefined);
   const [lng, setLng] = useState<number | undefined>(undefined);
@@ -72,24 +84,38 @@ export default function PortalProfilePage({ onNotify }: PortalProfilePageProps) 
       refreshSessions();
       onNotify?.('Profile updated successfully.', 'success');
     } catch (err: any) {
-      onNotify?.(err.message || 'Failed to update profile.', 'error');
+      onNotify?.(err?.message || 'Failed to update profile.', 'error');
     } finally {
       setSavingProfile(false);
     }
   };
 
   const resetAddrForm = () => {
-    setShowAddrForm(false);
+    setShowAddrModal(false);
     setEditingAddrId(null);
     setAddrLabel('Home');
     setHouseFlat('');
     setStreet('');
     setArea('');
     setCity('Bankura');
-    setPincode('');
+    setPincode('722150');
     setAddrPhone(phone || '');
     setLat(undefined);
     setLng(undefined);
+  };
+
+  const openAddAddress = () => {
+    setEditingAddrId(null);
+    setAddrLabel('Home');
+    setHouseFlat('');
+    setStreet('');
+    setArea('');
+    setCity('Bankura');
+    setPincode('722150');
+    setAddrPhone(phone || '');
+    setLat(undefined);
+    setLng(undefined);
+    setShowAddrModal(true);
   };
 
   const openEditAddress = (addr: SavedAddress) => {
@@ -99,11 +125,11 @@ export default function PortalProfilePage({ onNotify }: PortalProfilePageProps) 
     setStreet(addr.street || '');
     setArea(addr.area || '');
     setCity(addr.city || 'Bankura');
-    setPincode(addr.pincode || '');
+    setPincode(addr.pincode || '722150');
     setAddrPhone(addr.phone || phone || '');
-    setLat(addr.lat);
-    setLng(addr.lng);
-    setShowAddrForm(true);
+    setLat(addr.latitude ?? addr.lat);
+    setLng(addr.longitude ?? addr.lng);
+    setShowAddrModal(true);
   };
 
   const handleUseLocation = () => {
@@ -121,7 +147,7 @@ export default function PortalProfilePage({ onNotify }: PortalProfilePageProps) 
       },
       () => {
         setLocating(false);
-        onNotify?.('Unable to fetch location. Please allow location access.', 'error');
+        onNotify?.('Could not fetch GPS location. Please allow location access.', 'error');
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
@@ -136,7 +162,7 @@ export default function PortalProfilePage({ onNotify }: PortalProfilePageProps) 
     setSavingAddr(true);
     try {
       const payload = {
-        label: addrLabel.trim() || 'Home',
+        label: addrLabel,
         houseFlat: houseFlat.trim(),
         street: street.trim(),
         area: area.trim(),
@@ -145,30 +171,41 @@ export default function PortalProfilePage({ onNotify }: PortalProfilePageProps) 
         phone: addrPhone.trim() || phone.trim(),
         lat,
         lng,
+        latitude: lat,
+        longitude: lng,
       };
       if (editingAddrId) {
         await apiCustomer.updateAddress(editingAddrId, payload);
         onNotify?.('Address updated.', 'success');
       } else {
-        await apiCustomer.createAddress(payload);
-        onNotify?.('Address saved.', 'success');
+        const res: any = await apiCustomer.createAddress(payload);
+        onNotify?.(
+          res?.deduplicated ? 'Nearby matching address updated.' : 'New delivery address saved!',
+          'success'
+        );
       }
       resetAddrForm();
-      await loadProfileData();
+      const addrRes = await apiCustomer.getAddresses();
+      setAddresses(addrRes.addresses || []);
     } catch (err: any) {
-      onNotify?.(err.message || 'Could not save address.', 'error');
+      onNotify?.(err?.message || 'Failed to save address.', 'error');
     } finally {
       setSavingAddr(false);
     }
   };
 
-  const handleDeleteAddress = async (id: string) => {
+  const handleConfirmDeleteAddress = async () => {
+    if (!deleteTarget) return;
+    setDeletingAddr(true);
     try {
-      await apiCustomer.deleteAddress(id);
-      setAddresses((prev) => prev.filter((a) => a.id !== id));
+      await apiCustomer.deleteAddress(deleteTarget.id);
+      setAddresses((prev) => prev.filter((a) => a.id !== deleteTarget.id));
       onNotify?.('Address removed.', 'info');
+      setDeleteTarget(null);
     } catch (err: any) {
-      onNotify?.(err.message || 'Failed to delete address.', 'error');
+      onNotify?.(err?.message || 'Failed to delete address.', 'error');
+    } finally {
+      setDeletingAddr(false);
     }
   };
 
@@ -178,231 +215,359 @@ export default function PortalProfilePage({ onNotify }: PortalProfilePageProps) 
       setAddresses((prev) => prev.map((a) => ({ ...a, isDefault: a.id === id })));
       onNotify?.('Default delivery address updated.', 'success');
     } catch (err: any) {
-      onNotify?.(err.message || 'Failed to set default address.', 'error');
+      onNotify?.(err?.message || 'Could not update default address.', 'error');
     }
   };
 
+  const handleMergeDuplicates = async () => {
+    setMerging(true);
+    try {
+      const res = await apiCustomer.mergeDuplicateAddresses();
+      setAddresses(res.addresses || []);
+      onNotify?.(res.message || 'Checked for duplicate addresses.', 'success');
+    } catch (err: any) {
+      onNotify?.(err?.message || 'Could not merge duplicate addresses.', 'error');
+    } finally {
+      setMerging(false);
+    }
+  };
+
+  const initials = (name || user?.name || 'C')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0]?.toUpperCase())
+    .join('');
+
   return (
     <div className="portal-page-wrap">
-      <div className="portal-page-header">
-        <h1>My Profile</h1>
-        <p className="portal-page-subtitle">Manage your account details, saved delivery addresses, and password.</p>
-      </div>
+      <PageHeader
+        title="My Profile"
+        subtitle="Manage your personal details, password, and saved delivery addresses."
+      />
 
-      <div className="portal-profile-grid">
-        {/* ─── 1. ACCOUNT DETAILS ─── */}
-        <section className="portal-card glass">
-          <div className="portal-card-head">
-            <User size={18} className="text-sky-500" />
-            <h2>Personal Details</h2>
+      {/* Profile Header Card */}
+      <Card className="profile-header-card" style={{ marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              width: 58,
+              height: 58,
+              borderRadius: '50%',
+              background: 'var(--grad-primary)',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: 'var(--font-head)',
+              fontWeight: 800,
+              fontSize: '1.25rem',
+              flexShrink: 0,
+            }}
+          >
+            {initials}
           </div>
-
-          <form onSubmit={handleSaveProfile} className="portal-form-stack">
-            <div className="form-group">
-              <label htmlFor="prof-name">Full Name</label>
-              <input
-                id="prof-name"
-                type="text"
-                className="form-input"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                required
-              />
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{name || user?.name || 'Customer'}</h2>
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.3rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <Phone size={14} /> {phone || user?.phone || '—'}
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <Mail size={14} /> {user?.email || '—'}
+              </span>
             </div>
+          </div>
+        </div>
+      </Card>
 
-            <div className="form-group">
-              <label htmlFor="prof-phone">Mobile Number</label>
-              <input
-                id="prof-phone"
-                type="tel"
-                className="form-input"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="10-digit mobile number"
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label>Email Address</label>
-              <input type="email" className="form-input" value={user?.email || ''} disabled />
-            </div>
-
-            <button type="submit" className="btn-primary" disabled={savingProfile}>
+      <div className="profile-grid-2" style={{ marginBottom: '1.25rem' }}>
+        {/* Edit Details Card */}
+        <Card>
+          <div className="card-header-inline" style={{ marginBottom: '0.9rem' }}>
+            <User size={18} />
+            <h3 style={{ margin: 0 }}>Edit Details</h3>
+          </div>
+          <form onSubmit={handleSaveProfile} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            <Input
+              label="Full Name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="name"
+              required
+            />
+            <Input
+              label="Mobile Number"
+              type="tel"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              autoComplete="tel"
+              required
+            />
+            <Input label="Email" type="email" value={user?.email || ''} disabled />
+            <Button type="submit" variant="primary" loading={savingProfile} fullWidth>
               {savingProfile ? 'Saving…' : 'Save Details'}
-            </button>
+            </Button>
           </form>
-        </section>
+        </Card>
 
-        {/* ─── 2. CHANGE PASSWORD ─── */}
+        {/* Change Password Card */}
         <ChangePasswordCard role="customer" onNotify={onNotify} />
       </div>
 
-      {/* ─── 3. SAVED ADDRESSES ─── */}
-      <section className="portal-card glass" style={{ marginTop: '1.5rem' }}>
-        <div className="portal-card-head-between">
-          <div className="portal-card-head">
-            <MapPin size={18} className="text-sky-500" />
-            <h2>Saved Delivery Addresses</h2>
+      {/* Saved Delivery Addresses */}
+      <Card>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: '0.75rem',
+            flexWrap: 'wrap',
+            marginBottom: '1rem',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+            <MapPin size={18} color="var(--primary)" />
+            <h3 style={{ margin: 0 }}>Saved Delivery Addresses</h3>
           </div>
-          {!showAddrForm && (
-            <button
-              type="button"
-              className="btn-primary btn-sm"
-              onClick={() => {
-                resetAddrForm();
-                setShowAddrForm(true);
-              }}
-            >
-              <Plus size={15} /> Add Address
-            </button>
-          )}
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {addresses.length > 1 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                loading={merging}
+                leftIcon={<Sparkles size={15} />}
+                onClick={handleMergeDuplicates}
+              >
+                Merge duplicates
+              </Button>
+            )}
+            <Button variant="primary" size="sm" leftIcon={<Plus size={16} />} onClick={openAddAddress}>
+              Add Address
+            </Button>
+          </div>
         </div>
 
-        {showAddrForm && (
-          <form onSubmit={handleSaveAddress} className="addr-form-box">
-            <div className="addr-form-grid">
-              <div className="form-group">
-                <label>Label (Home / Office)</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={addrLabel}
-                  onChange={(e) => setAddrLabel(e.target.value)}
-                  placeholder="Home"
-                />
-              </div>
-              <div className="form-group">
-                <label>House / Flat No. *</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={houseFlat}
-                  onChange={(e) => setHouseFlat(e.target.value)}
-                  placeholder="e.g. Flat 2B, Near Post Office"
-                  required
-                />
-              </div>
-              <div className="form-group">
-                <label>Street / Landmark</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={street}
-                  onChange={(e) => setStreet(e.target.value)}
-                  placeholder="Main Road"
-                />
-              </div>
-              <div className="form-group">
-                <label>Area / Locality</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={area}
-                  onChange={(e) => setArea(e.target.value)}
-                  placeholder="Sarenga"
-                />
-              </div>
-              <div className="form-group">
-                <label>City</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={city}
-                  onChange={(e) => setCity(e.target.value)}
-                />
-              </div>
-              <div className="form-group">
-                <label>Pincode *</label>
-                <input
-                  type="text"
-                  className="form-input"
-                  value={pincode}
-                  onChange={(e) => setPincode(e.target.value)}
-                  placeholder="722150"
-                  required
-                />
-              </div>
-            </div>
-
-            <div className="addr-form-actions">
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
-                onClick={handleUseLocation}
-                disabled={locating}
-              >
-                <Navigation size={14} /> {locating ? 'Getting GPS…' : lat ? 'GPS Captured ✓' : 'Use my current location'}
-              </button>
-
-              <div className="addr-form-right">
-                <button type="button" className="btn-ghost btn-sm" onClick={resetAddrForm}>
-                  Cancel
-                </button>
-                <button type="submit" className="btn-primary btn-sm" disabled={savingAddr}>
-                  {savingAddr ? 'Saving…' : editingAddrId ? 'Update Address' : 'Save Address'}
-                </button>
-              </div>
-            </div>
-          </form>
-        )}
-
         {loadingAddresses ? (
-          <div className="skeleton-list">
-            <div className="skeleton-row" />
-            <div className="skeleton-row" />
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <Skeleton height="100px" />
+            <Skeleton height="100px" />
           </div>
         ) : addresses.length === 0 ? (
-          <div className="empty-state-box">
-            <p>No saved addresses yet. Add one for faster checkout.</p>
-          </div>
+          <EmptyState
+            icon={<MapPin size={24} />}
+            title="No saved addresses yet"
+            description="Add your home or office address for faster 2-hour water delivery."
+            action={
+              <Button variant="primary" size="sm" leftIcon={<Plus size={16} />} onClick={openAddAddress}>
+                Add Address
+              </Button>
+            }
+          />
         ) : (
-          <div className="saved-addresses-grid">
-            {addresses.map((addr) => (
-              <div key={addr.id} className={`saved-addr-card ${addr.isDefault ? 'is-default' : ''}`}>
-                <div className="addr-card-top">
-                  <span className="addr-label-pill">{addr.label || 'Address'}</span>
-                  {addr.isDefault && <span className="addr-default-pill">Default</span>}
-                </div>
-                <p className="addr-line">
-                  {[addr.houseFlat, addr.street, addr.area, addr.city].filter(Boolean).join(', ')} —{' '}
-                  <strong>{addr.pincode}</strong>
-                </p>
-                {(addr.latitude ?? addr.lat) && (addr.longitude ?? addr.lng) && (
-                  <p className="addr-gps-tag">
-                    📍 Pin: {(addr.latitude ?? addr.lat)?.toFixed(4)}, {(addr.longitude ?? addr.lng)?.toFixed(4)}
-                  </p>
-                )}
-                <div className="addr-card-actions">
-                  {!addr.isDefault && (
-                    <button
-                      type="button"
-                      className="btn-ghost btn-xs"
-                      onClick={() => handleSetDefault(addr.id)}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(270px, 1fr))',
+              gap: '0.9rem',
+            }}
+          >
+            {addresses.map((addr) => {
+              const pinLat = addr.latitude ?? addr.lat;
+              const pinLng = addr.longitude ?? addr.lng;
+              return (
+                <Card key={addr.id} compact style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                    <Badge variant="neutral">{addr.label || 'Home'}</Badge>
+                    {addr.isDefault && <Badge variant="primary">Default</Badge>}
+                  </div>
+
+                  <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text)' }}>
+                    {[addr.houseFlat, addr.street, addr.area].filter(Boolean).join(', ')}
+                  </div>
+                  <div style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
+                    {addr.city} – {addr.pincode} • {addr.phone}
+                  </div>
+
+                  {typeof pinLat === 'number' && typeof pinLng === 'number' && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.5rem',
+                        padding: '0.45rem 0.65rem',
+                        background: 'var(--surface-2)',
+                        borderRadius: 'var(--radius-xs)',
+                        fontSize: '0.82rem',
+                        color: 'var(--text-muted)',
+                      }}
                     >
-                      <Check size={13} /> Set Default
-                    </button>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <MapPin size={14} color="var(--primary)" />
+                        Pin: {pinLat.toFixed(4)}, {pinLng.toFixed(4)}
+                      </span>
+                      <a
+                        href={`https://www.openstreetmap.org/?mlat=${pinLat}&mlon=${pinLng}#map=16/${pinLat}/${pinLng}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{ fontWeight: 600 }}
+                      >
+                        Map
+                      </a>
+                    </div>
                   )}
-                  <button
-                    type="button"
-                    className="btn-ghost btn-xs"
-                    onClick={() => openEditAddress(addr)}
-                  >
-                    <Edit2 size={13} /> Edit
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-ghost btn-xs text-danger"
-                    onClick={() => handleDeleteAddress(addr.id)}
-                  >
-                    <Trash2 size={13} /> Delete
-                  </button>
-                </div>
-              </div>
-            ))}
+
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.45rem', marginTop: 'auto', paddingTop: '0.25rem' }}>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<Edit2 size={14} />}
+                      onClick={() => openEditAddress(addr)}
+                    >
+                      Edit
+                    </Button>
+                    {!addr.isDefault && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={<Check size={14} />}
+                        onClick={() => handleSetDefault(addr.id)}
+                      >
+                        Set as default
+                      </Button>
+                    )}
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      leftIcon={<Trash2 size={14} />}
+                      onClick={() => setDeleteTarget(addr)}
+                    >
+                      Delete
+                    </Button>
+                  </div>
+                </Card>
+              );
+            })}
           </div>
         )}
-      </section>
+      </Card>
+
+      {/* Add / Edit Address Bottom Sheet Modal */}
+      <Modal
+        open={showAddrModal}
+        onClose={resetAddrForm}
+        title={editingAddrId ? 'Edit Delivery Address' : 'Add Delivery Address'}
+      >
+        <form onSubmit={handleSaveAddress} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            {['Home', 'Office', 'Other'].map((lbl) => (
+              <Button
+                key={lbl}
+                size="sm"
+                variant={addrLabel === lbl ? 'primary' : 'ghost'}
+                onClick={() => setAddrLabel(lbl)}
+              >
+                {lbl}
+              </Button>
+            ))}
+          </div>
+
+          <Input
+            label="House / Flat / Building *"
+            value={houseFlat}
+            onChange={(e) => setHouseFlat(e.target.value)}
+            placeholder="e.g., N 75, Ground Floor"
+            required
+          />
+          <Input
+            label="Street / Landmark"
+            value={street}
+            onChange={(e) => setStreet(e.target.value)}
+            placeholder="Near school or main road"
+          />
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <Input
+              label="Area / Locality"
+              value={area}
+              onChange={(e) => setArea(e.target.value)}
+              placeholder="Sarenga"
+            />
+            <Input
+              label="Pincode *"
+              value={pincode}
+              onChange={(e) => setPincode(e.target.value)}
+              placeholder="722150"
+              required
+            />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <Input
+              label="City"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+            />
+            <Input
+              label="Contact Phone"
+              type="tel"
+              value={addrPhone}
+              onChange={(e) => setAddrPhone(e.target.value)}
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.6rem', flexWrap: 'wrap' }}>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={locating}
+              leftIcon={<Navigation size={15} />}
+              onClick={handleUseLocation}
+            >
+              {locating ? 'Detecting GPS…' : 'Use Current GPS Location'}
+            </Button>
+            {typeof lat === 'number' && typeof lng === 'number' && (
+              <Badge variant="success">
+                Pin: {lat.toFixed(4)}, {lng.toFixed(4)}
+              </Badge>
+            )}
+          </div>
+
+          <div style={{ display: 'flex', gap: '0.6rem', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+            <Button variant="ghost" onClick={resetAddrForm}>
+              Cancel
+            </Button>
+            <Button type="submit" variant="primary" loading={savingAddr}>
+              {savingAddr ? 'Saving…' : 'Save Address'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete Confirmation Modal */}
+      <Modal
+        open={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Address?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDeleteTarget(null)}>
+              Cancel
+            </Button>
+            <Button variant="danger" loading={deletingAddr} onClick={handleConfirmDeleteAddress}>
+              Delete Address
+            </Button>
+          </>
+        }
+      >
+        <p style={{ margin: 0 }}>
+          Are you sure you want to delete{' '}
+          <strong>
+            {deleteTarget ? [deleteTarget.houseFlat, deleteTarget.area, deleteTarget.pincode].filter(Boolean).join(', ') : ''}
+          </strong>
+          ?
+        </p>
+      </Modal>
     </div>
   );
 }

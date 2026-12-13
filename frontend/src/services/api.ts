@@ -312,6 +312,11 @@ export const apiCustomer = {
       method: 'POST',
     }, 'customer'),
 
+  mergeDuplicateAddresses: () =>
+    request<{ message: string; mergedCount: number; addresses: import('../types').SavedAddress[] }>('/customer/addresses/merge-duplicates', {
+      method: 'POST',
+    }, 'customer'),
+
   cancelOrder: (id: string, reason?: string) =>
     request<{ message: string; order: Order }>(`/customer/orders/${id}/cancel`, {
       method: 'POST',

@@ -1,6 +1,7 @@
 import { Building2, User, Phone, Mail, MapPin, FileText } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import ChangePasswordCard from '../../components/ChangePasswordCard';
+import { Card, PageHeader } from '../../components/ui';
 import type { NotificationType } from '../../types';
 
 interface DealerProfilePageProps {
@@ -10,18 +11,62 @@ interface DealerProfilePageProps {
 export default function DealerProfilePage({ onNotify }: DealerProfilePageProps) {
   const { dealer } = useAuth();
 
+  const initials = (dealer?.businessName || dealer?.contactName || 'D')
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((s) => s[0]?.toUpperCase())
+    .join('');
+
   return (
     <div className="portal-page-wrap">
-      <div className="portal-page-header">
-        <h1>Dealer Business Profile</h1>
-        <p>Your wholesale account details and security settings</p>
-      </div>
+      <PageHeader
+        title="Dealer Business Profile"
+        subtitle="Your wholesale account details and security settings."
+      />
+
+      <Card style={{ marginBottom: '1.25rem' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div
+            style={{
+              width: 58,
+              height: 58,
+              borderRadius: '50%',
+              background: 'var(--grad-primary)',
+              color: '#fff',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontFamily: 'var(--font-head)',
+              fontWeight: 800,
+              fontSize: '1.25rem',
+              flexShrink: 0,
+            }}
+          >
+            {initials}
+          </div>
+          <div style={{ flex: 1, minWidth: 200 }}>
+            <h2 style={{ margin: 0, fontSize: '1.25rem' }}>{dealer?.businessName || 'Dealer Account'}</h2>
+            <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap', marginTop: '0.3rem', fontSize: '0.9rem', color: 'var(--text-muted)' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <User size={14} /> {dealer?.contactName || dealer?.name || '—'}
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <Phone size={14} /> {dealer?.mobile || dealer?.phone || '—'}
+              </span>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                <Mail size={14} /> {dealer?.email || '—'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </Card>
 
       <div className="profile-grid-2">
-        <section className="portal-card glass">
-          <div className="card-header-inline">
+        <Card>
+          <div className="card-header-inline" style={{ marginBottom: '0.9rem' }}>
             <Building2 size={18} />
-            <h3>Business Information</h3>
+            <h3 style={{ margin: 0 }}>Business Information</h3>
           </div>
 
           <div className="profile-detail-list">
@@ -68,7 +113,7 @@ export default function DealerProfilePage({ onNotify }: DealerProfilePageProps) 
               </div>
             </div>
           </div>
-        </section>
+        </Card>
 
         <ChangePasswordCard role="dealer" onNotify={onNotify} />
       </div>

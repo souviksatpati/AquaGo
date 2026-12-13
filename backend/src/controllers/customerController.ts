@@ -110,14 +110,76 @@ export class CustomerController {
         return;
       }
 
-      const existingCount = await prisma.address.count({ where: { userId: req.user!.id } });
-      const shouldBeDefault = existingCount === 0 || Boolean(data.isDefault);
+      const existingAddresses = await prisma.address.findMany({
+        where: { userId: req.user!.id },
+        orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+      });
+
+      const norm = (s?: string | null) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const haversineMeters = (lat1: number, lng1: number, lat2: number, lng2: number) => {
+        const toRad = (deg: number) => (deg * Math.PI) / 180;
+        const R = 6371000;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      };
+
+      const targetLat = locCheck.value.latitude;
+      const targetLng = locCheck.value.longitude;
+
+      const duplicate = existingAddresses.find((a) => {
+        const sameTextAndPin =
+          norm(a.houseFlat) === norm(data.houseFlat) &&
+          norm(a.area) === norm(data.area) &&
+          norm(a.pincode) === norm(data.pincode);
+        if (sameTextAndPin) return true;
+        const aLat = a.latitude ?? a.lat;
+        const aLng = a.longitude ?? a.lng;
+        if (
+          typeof targetLat === 'number' &&
+          typeof targetLng === 'number' &&
+          typeof aLat === 'number' &&
+          typeof aLng === 'number'
+        ) {
+          return haversineMeters(aLat, aLng, targetLat, targetLng) <= 100;
+        }
+        return false;
+      });
+
+      const shouldBeDefault = existingAddresses.length === 0 || Boolean(data.isDefault);
 
       if (shouldBeDefault) {
         await prisma.address.updateMany({
           where: { userId: req.user!.id },
           data: { isDefault: false },
         });
+      }
+
+      if (duplicate) {
+        const updated = await prisma.address.update({
+          where: { id: duplicate.id },
+          data: {
+            label: data.label,
+            houseFlat: data.houseFlat,
+            street: data.street,
+            area: data.area,
+            city: data.city,
+            pincode: data.pincode,
+            phone: data.phone || duplicate.phone || req.user!.phone,
+            lat: targetLat ?? duplicate.lat,
+            lng: targetLng ?? duplicate.lng,
+            latitude: targetLat ?? duplicate.latitude,
+            longitude: targetLng ?? duplicate.longitude,
+            accuracyMeters: locCheck.value.accuracyMeters ?? duplicate.accuracyMeters,
+            locationCapturedAt: locCheck.value.locationCapturedAt ?? duplicate.locationCapturedAt,
+            isDefault: shouldBeDefault || duplicate.isDefault,
+          },
+        });
+        res.status(200).json({ message: 'Existing nearby address updated', address: updated, deduplicated: true });
+        return;
       }
 
       const address = await prisma.address.create({
@@ -226,6 +288,73 @@ export class CustomerController {
         data: { isDefault: true },
       });
       res.json({ message: 'Default address updated', address: updated });
+    } catch (err: any) {
+      res.status(400).json({ error: err.message });
+    }
+  }
+
+  async mergeDuplicateAddresses(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const addresses = await prisma.address.findMany({
+        where: { userId: req.user!.id },
+        orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
+      });
+
+      const norm = (s?: string | null) => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+      const haversineMeters = (lat1: number, lng1: number, lat2: number, lng2: number) => {
+        const toRad = (deg: number) => (deg * Math.PI) / 180;
+        const R = 6371000;
+        const dLat = toRad(lat2 - lat1);
+        const dLng = toRad(lng2 - lng1);
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      };
+
+      const kept: typeof addresses = [];
+      const toDeleteIds: string[] = [];
+
+      for (const addr of addresses) {
+        const match = kept.find((k) => {
+          const sameText =
+            norm(k.houseFlat) === norm(addr.houseFlat) &&
+            norm(k.area) === norm(addr.area) &&
+            norm(k.pincode) === norm(addr.pincode);
+          if (sameText) return true;
+          const kLat = k.latitude ?? k.lat;
+          const kLng = k.longitude ?? k.lng;
+          const aLat = addr.latitude ?? addr.lat;
+          const aLng = addr.longitude ?? addr.lng;
+          if (
+            typeof kLat === 'number' &&
+            typeof kLng === 'number' &&
+            typeof aLat === 'number' &&
+            typeof aLng === 'number'
+          ) {
+            return haversineMeters(kLat, kLng, aLat, aLng) <= 100;
+          }
+          return false;
+        });
+
+        if (match) {
+          toDeleteIds.push(addr.id);
+        } else {
+          kept.push(addr);
+        }
+      }
+
+      if (toDeleteIds.length > 0) {
+        await prisma.address.deleteMany({
+          where: { id: { in: toDeleteIds }, userId: req.user!.id },
+        });
+      }
+
+      res.json({
+        message: toDeleteIds.length > 0 ? `Merged ${toDeleteIds.length} duplicate address(es).` : 'No duplicate addresses found.',
+        mergedCount: toDeleteIds.length,
+        addresses: kept,
+      });
     } catch (err: any) {
       res.status(400).json({ error: err.message });
     }

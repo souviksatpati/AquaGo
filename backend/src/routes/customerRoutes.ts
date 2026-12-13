@@ -24,6 +24,7 @@ customerRouter.put('/password', (req, res) => customerController.changePassword(
 // Address CRUD
 customerRouter.get('/addresses', (req, res) => customerController.getAddresses(req, res));
 customerRouter.post('/addresses', (req, res) => customerController.createAddress(req, res));
+customerRouter.post('/addresses/merge-duplicates', (req, res) => customerController.mergeDuplicateAddresses(req, res));
 customerRouter.put('/addresses/:id', (req, res) => customerController.updateAddress(req, res));
 customerRouter.delete('/addresses/:id', (req, res) => customerController.deleteAddress(req, res));
 customerRouter.post('/addresses/:id/default', (req, res) => customerController.setDefaultAddress(req, res));
