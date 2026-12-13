@@ -135,7 +135,7 @@ export class AssignmentService {
       }).catch(() => {});
 
       return mapPrismaOrder(updatedOrder);
-    });
+    }, { timeout: 20000, maxWait: 10000 });
   }
 
   /**

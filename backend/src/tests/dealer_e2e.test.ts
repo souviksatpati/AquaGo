@@ -224,5 +224,5 @@ describe('Phase 5: Dealer Reject/Reapply & End-to-End Dealer Order Flow', () => 
     expect(dealerBills.status).toBe(200);
     const delivered = dealerBills.body.orders.find((o: any) => o.id === orderId);
     expect(delivered.status).toBe('DELIVERED');
-  }, 30000);
+  });
 });

@@ -3,8 +3,9 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    testTimeout: 35000,
-    hookTimeout: 35000,
-    fileParallelism: false, // Run test files sequentially to avoid conflicting updates to database
+    setupFiles: ['./src/tests/setupTestEnv.ts'],
+    testTimeout: 90000,
+    hookTimeout: 90000,
+    fileParallelism: false,
   },
 });

@@ -39,6 +39,16 @@ describe('AquaGo Production Foundation & Portals E2E Tests', () => {
     });
     if (oldUsers.length > 0) {
       const ids = oldUsers.map((u) => u.id);
+      const oldOrders = await prisma.order.findMany({ where: { customerId: { in: ids } }, select: { id: true } });
+      const oIds = oldOrders.map((o) => o.id);
+      if (oIds.length > 0) {
+        await prisma.bill.deleteMany({ where: { orderId: { in: oIds } } }).catch(() => { });
+        await prisma.payment.deleteMany({ where: { orderId: { in: oIds } } }).catch(() => { });
+        await prisma.orderTimeline.deleteMany({ where: { orderId: { in: oIds } } }).catch(() => { });
+        await prisma.stockMovement.deleteMany({ where: { orderId: { in: oIds } } }).catch(() => { });
+        await prisma.orderItem.deleteMany({ where: { orderId: { in: oIds } } }).catch(() => { });
+      }
+      await prisma.bill.deleteMany({ where: { customerId: { in: ids } } }).catch(() => { });
       await prisma.order.deleteMany({ where: { customerId: { in: ids } } }).catch(() => { });
       await prisma.user.deleteMany({ where: { id: { in: ids } } }).catch(() => { });
     }
