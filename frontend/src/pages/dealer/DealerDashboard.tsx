@@ -333,12 +333,12 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
             <strong>₹{((placedOrder.totalAmountPaise ?? 0) / 100).toFixed(0)}</strong>
           </div>
           <div className="success-actions">
-            <button type="button" className="btn-primary-action" onClick={() => setCheckoutStep('shop')}>
+            <Button variant="primary" onClick={() => setCheckoutStep('shop')}>
               Back to Dealer Order
-            </button>
-            <button type="button" className="btn-outline" onClick={() => navigate('/dealer/bills')}>
+            </Button>
+            <Button variant="secondary" onClick={() => navigate('/dealer/bills')}>
               View My Bills
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -357,14 +357,15 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
     return (
       <div className="checkout-flow-wrap">
         <div className="checkout-header">
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className="btn-back-ghost"
+            leftIcon={<ArrowLeft size={18} />}
             onClick={() => setCheckoutStep(checkoutStep === 1 ? 'shop' : ((Number(checkoutStep) - 1) as 1 | 2))}
           >
-            <ArrowLeft size={18} />
-            <span>Back</span>
-          </button>
+            Back
+          </Button>
           <div className="checkout-stepper">
             <span className={typeof checkoutStep === 'number' && checkoutStep >= 1 ? 'active' : ''}>1. Location</span>
             <span className={typeof checkoutStep === 'number' && checkoutStep >= 2 ? 'active' : ''}>2. Payment</span>
@@ -445,15 +446,15 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
               </div>
             )}
 
-            <button
-              type="button"
-              className="btn-primary-action"
+            <Button
+              variant="primary"
+              fullWidth
               disabled={!locAddress.trim() || !locPincode.trim() || !isZoneValid}
+              rightIcon={<ArrowRight size={18} />}
               onClick={() => setCheckoutStep(2)}
             >
-              <span>Continue to Payment</span>
-              <ArrowRight size={18} />
-            </button>
+              Continue to Payment
+            </Button>
           </div>
         )}
 
@@ -479,10 +480,9 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
               </div>
             </div>
 
-            <button type="button" className="btn-primary-action" onClick={() => setCheckoutStep(3)}>
-              <span>Review Wholesale Order</span>
-              <ArrowRight size={18} />
-            </button>
+            <Button variant="primary" fullWidth rightIcon={<ArrowRight size={18} />} onClick={() => setCheckoutStep(3)}>
+              Review Wholesale Order
+            </Button>
           </div>
         )}
 
@@ -511,14 +511,14 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
               </span>
             </div>
 
-            <button
-              type="button"
-              className="btn-primary-action"
+            <Button
+              variant="primary"
+              fullWidth
+              loading={placingOrder}
               onClick={handlePlaceOrder}
-              disabled={placingOrder}
             >
-              <span>{placingOrder ? 'Placing Order…' : 'Confirm & Place Wholesale Order'}</span>
-            </button>
+              {placingOrder ? 'Placing Order…' : 'Confirm & Place Wholesale Order'}
+            </Button>
           </div>
         )}
       </div>
@@ -597,25 +597,28 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
                   </div>
 
                   {qty === 0 ? (
-                    <button
-                      type="button"
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      fullWidth
                       className="fk-add-btn"
                       disabled={outOfStock}
+                      leftIcon={<Plus size={16} />}
                       onClick={() => setProductQty(p.id, 1, p.stockQty)}
                     >
-                      <Plus size={16} />
-                      <span>{outOfStock ? 'Out of stock' : 'Add Item'}</span>
-                    </button>
+                      {outOfStock ? 'Out of stock' : 'Add Item'}
+                    </Button>
                   ) : (
                     <div className="dealer-qty-controls">
                       <div className="fk-stepper">
-                        <button
-                          type="button"
+                        <Button
+                          variant="icon"
+                          size="sm"
                           aria-label="Decrease quantity"
                           onClick={() => setProductQty(p.id, qty - 1, p.stockQty)}
                         >
                           <Minus size={16} />
-                        </button>
+                        </Button>
                         <input
                           type="number"
                           min={0}
@@ -625,30 +628,33 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
                           onChange={(e) => setProductQty(p.id, Math.max(0, Number(e.target.value)), p.stockQty)}
                           className="dealer-qty-input"
                         />
-                        <button
-                          type="button"
+                        <Button
+                          variant="icon"
+                          size="sm"
                           aria-label="Increase quantity"
                           disabled={qty >= p.stockQty}
                           onClick={() => setProductQty(p.id, qty + 1, p.stockQty)}
                         >
                           <Plus size={16} />
-                        </button>
+                        </Button>
                       </div>
                       <div className="dealer-quick-adds">
-                        <button
-                          type="button"
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setProductQty(p.id, qty + 10, p.stockQty)}
                           disabled={qty >= p.stockQty}
                         >
                           +10
-                        </button>
-                        <button
-                          type="button"
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          size="sm"
                           onClick={() => setProductQty(p.id, qty + 50, p.stockQty)}
                           disabled={qty >= p.stockQty}
                         >
                           +50
-                        </button>
+                        </Button>
                       </div>
                       {overStockWarning && (
                         <small className="dealer-stock-warn">Max stock reached ({p.stockQty})</small>
@@ -671,17 +677,18 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
             <span>·</span>
             <strong>₹{(cartSummary.totalPaise / 100).toFixed(0)}</strong>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="primary"
+            size="sm"
             className="sticky-checkout-btn"
+            rightIcon={<ArrowRight size={16} />}
             onClick={() => {
               setIdempotencyKey(`dealer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
               setCheckoutStep(1);
             }}
           >
-            <span>Checkout</span>
-            <ArrowRight size={16} />
-          </button>
+            Checkout
+          </Button>
         </div>
       )}
     </div>

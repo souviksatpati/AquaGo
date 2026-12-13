@@ -24,6 +24,7 @@ import { useAuth } from '../../context/AuthContext';
 import { apiCustomer } from '../../services/api';
 import { resolveMediaUrl, WATER_JAR_FALLBACK_SVG } from '../../utils/media';
 import LocationMapPicker from '../../components/LocationMapPicker';
+import { Button } from '../../components/ui';
 import type { Product, SavedAddress, Order, NotificationType } from '../../types';
 
 interface PortalDashboardProps {
@@ -402,23 +403,22 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
           </p>
 
           <div className="success-actions">
-            <button
-              type="button"
-              className="btn-primary"
+            <Button
+              variant="primary"
+              rightIcon={<ArrowRight size={16} />}
               onClick={() => navigate('/portal/bills')}
             >
-              View in My Bills <ArrowRight size={16} />
-            </button>
-            <button
-              type="button"
-              className="btn-ghost"
+              View in My Bills
+            </Button>
+            <Button
+              variant="ghost"
               onClick={() => {
                 setPlacedOrder(null);
                 setCheckoutStep('shop');
               }}
             >
               Order More Water
-            </button>
+            </Button>
           </div>
         </div>
       </div>
@@ -438,17 +438,18 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
     return (
       <div className="portal-page-wrap">
         <div className="checkout-top-bar">
-          <button
-            type="button"
-            className="btn-ghost btn-sm"
+          <Button
+            variant="ghost"
+            size="sm"
+            leftIcon={<ArrowLeft size={16} />}
             onClick={() => {
               if (checkoutStep === 1) setCheckoutStep('shop');
               else if (checkoutStep === 2) setCheckoutStep(1);
               else if (checkoutStep === 3) setCheckoutStep(2);
             }}
           >
-            <ArrowLeft size={16} /> Back
-          </button>
+            Back
+          </Button>
           <h1>Checkout</h1>
         </div>
 
@@ -482,21 +483,22 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
               <div className="selected-saved-address-box">
                 <div className="saved-addr-header">
                   <span className="addr-label-pill">{activeSavedAddress.label || 'Saved Address'}</span>
-                  <button
-                    type="button"
-                    className="btn-ghost btn-xs"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setShowNewAddressForm(true)}
                   >
                     Change / Add New
-                  </button>
+                  </Button>
                 </div>
 
                 {savedAddresses.length > 1 && (
                   <div className="saved-addr-switcher">
                     {savedAddresses.map((addr) => (
-                      <button
+                      <Button
                         key={addr.id}
-                        type="button"
+                        variant={addr.id === selectedAddressId ? 'primary' : 'secondary'}
+                        size="sm"
                         className={`addr-chip-btn ${addr.id === selectedAddressId ? 'selected' : ''}`}
                         onClick={() => setSelectedAddressId(addr.id)}
                       >
@@ -504,7 +506,7 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
                         <span>
                           {addr.houseFlat}, {addr.pincode}
                         </span>
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 )}
@@ -531,14 +533,14 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
             ) : (
               <div className="portal-form-stack">
                 {savedAddresses.length > 0 && (
-                  <button
-                    type="button"
-                    className="btn-ghost btn-sm"
+                  <Button
+                    variant="ghost"
+                    size="sm"
                     onClick={() => setShowNewAddressForm(false)}
                     style={{ alignSelf: 'flex-start' }}
                   >
                     ← Use Saved Address
-                  </button>
+                  </Button>
                 )}
 
                 <div className="addr-form-grid">
@@ -644,19 +646,19 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
                 />
 
                 <div className="checkout-gps-row">
-                  <button
-                    type="button"
-                    className="btn-secondary btn-sm"
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    loading={locatingGps}
+                    leftIcon={<Navigation size={15} />}
                     onClick={handleUseCurrentLocation}
-                    disabled={locatingGps}
                   >
-                    <Navigation size={15} />
                     {locatingGps
                       ? 'Detecting Location…'
                       : locLat
                         ? 'Current Location Saved ✓'
                         : 'Use my current location'}
-                  </button>
+                  </Button>
 
                   <label className="checkbox-inline">
                     <input
@@ -678,14 +680,14 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
             )}
 
             <div className="checkout-step-footer">
-              <button
-                type="button"
-                className="btn-primary"
+              <Button
+                variant="primary"
+                rightIcon={<ArrowRight size={16} />}
                 onClick={handleProceedToPayment}
                 disabled={Boolean(zoneWarning)}
               >
-                Continue to Payment <ArrowRight size={16} />
-              </button>
+                Continue to Payment
+              </Button>
             </div>
           </div>
         )}
@@ -699,8 +701,8 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
             </div>
 
             <div className="payment-options-stack">
-              <button
-                type="button"
+              <Button
+                variant={paymentMethod === 'COD' ? 'secondary' : 'ghost'}
                 className={`payment-option-card ${paymentMethod === 'COD' ? 'selected' : ''}`}
                 onClick={() => setPaymentMethod('COD')}
               >
@@ -714,10 +716,10 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
                   </div>
                   <p>Pay cash when your pure water jars arrive at your doorstep.</p>
                 </div>
-              </button>
+              </Button>
 
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 className={`payment-option-card ${!onlinePaymentActive ? 'disabled' : ''} ${paymentMethod === 'ONLINE' ? 'selected' : ''
                   }`}
                 onClick={() => {
@@ -739,13 +741,13 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
                       : 'Online payment gateway is being configured. Please use Cash on Delivery.'}
                   </p>
                 </div>
-              </button>
+              </Button>
             </div>
 
             <div className="checkout-step-footer">
-              <button type="button" className="btn-primary" onClick={handleProceedToConfirm}>
-                Review & Confirm <ArrowRight size={16} />
-              </button>
+              <Button variant="primary" rightIcon={<ArrowRight size={16} />} onClick={handleProceedToConfirm}>
+                Review & Confirm
+              </Button>
             </div>
           </div>
         )}
@@ -803,14 +805,14 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
             </div>
 
             <div className="checkout-step-footer">
-              <button
-                type="button"
-                className="btn-primary btn-place-order"
+              <Button
+                variant="primary"
+                className="btn-place-order"
                 onClick={handlePlaceOrder}
-                disabled={placingOrder}
+                loading={placingOrder}
               >
                 {placingOrder ? 'Placing Order…' : `Place Order • ₹${cartDetails.totalAmount}`}
-              </button>
+              </Button>
             </div>
           </div>
         )}
@@ -890,35 +892,40 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
 
                   <div className="shop-prod-action">
                     {outOfStock ? (
-                      <button type="button" className="fk-add-btn disabled" disabled>
+                      <Button variant="secondary" size="sm" fullWidth className="fk-add-btn disabled" disabled>
                         Out of Stock
-                      </button>
+                      </Button>
                     ) : qtyInCart === 0 ? (
-                      <button
-                        type="button"
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        fullWidth
                         className="fk-add-btn"
+                        leftIcon={<Plus size={16} />}
                         onClick={() => updateCartQty(prod, 1)}
                       >
-                        <Plus size={16} /> Add Item
-                      </button>
+                        Add Item
+                      </Button>
                     ) : (
                       <div className="fk-stepper" role="group" aria-label={`Quantity for ${prod.name}`}>
-                        <button
-                          type="button"
+                        <Button
+                          variant="icon"
+                          size="sm"
                           onClick={() => updateCartQty(prod, -1)}
                           aria-label="Decrease quantity"
                         >
                           <Minus size={15} />
-                        </button>
+                        </Button>
                         <span>{qtyInCart}</span>
-                        <button
-                          type="button"
+                        <Button
+                          variant="icon"
+                          size="sm"
                           onClick={() => updateCartQty(prod, 1)}
                           disabled={qtyInCart >= stock}
                           aria-label="Increase quantity"
                         >
                           <Plus size={15} />
-                        </button>
+                        </Button>
                       </div>
                     )}
                   </div>
@@ -935,9 +942,9 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
           <div className="cart-sheet-panel glass" onClick={(e) => e.stopPropagation()}>
             <div className="cart-sheet-header">
               <h3>Your Cart ({cartDetails.totalItems} items)</h3>
-              <button type="button" className="btn-ghost btn-xs" onClick={() => setCartSheetOpen(false)}>
+              <Button variant="ghost" size="sm" onClick={() => setCartSheetOpen(false)}>
                 Close
-              </button>
+              </Button>
             </div>
             <div className="cart-sheet-items">
               {cartDetails.items.map((item) => (
@@ -955,16 +962,16 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
                 <span>Total Payable</span>
                 <strong>₹{cartDetails.totalAmount}</strong>
               </div>
-              <button
-                type="button"
-                className="btn-primary-action"
+              <Button
+                variant="primary"
+                rightIcon={<ArrowRight size={16} />}
                 onClick={() => {
                   setCartSheetOpen(false);
                   handleStartCheckout();
                 }}
               >
-                Proceed to Checkout <ArrowRight size={16} />
-              </button>
+                Proceed to Checkout
+              </Button>
             </div>
           </div>
         </div>
@@ -973,26 +980,29 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
       {cartDetails.totalItems > 0 && (
         <div className="sticky-cart-bar-wrap">
           <div className="sticky-cart-bar">
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               className="cart-bar-info cart-bar-trigger"
+              leftIcon={<ShoppingBag size={20} />}
               onClick={() => setCartSheetOpen((s) => !s)}
             >
-              <ShoppingBag size={20} />
               <span>
                 <strong>
                   {cartDetails.totalItems} {cartDetails.totalItems === 1 ? 'item' : 'items'}
                 </strong>{' '}
                 - <strong>₹{cartDetails.totalAmount}</strong>
               </span>
-            </button>
-            <button
-              type="button"
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
               className="btn-cart-checkout"
+              rightIcon={<ArrowRight size={16} />}
               onClick={handleStartCheckout}
             >
-              Checkout <ArrowRight size={16} />
-            </button>
+              Checkout
+            </Button>
           </div>
         </div>
       )}
