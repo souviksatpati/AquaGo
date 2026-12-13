@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { apiAdmin } from '../../services/api';
 import DateRangeFilterBar, { useUrlDateRange } from '../../components/admin/DateRangeFilterBar';
+import { Button, Tabs, PageHeader } from '../../components/ui';
 import type { PartnerUser, Order, NotificationType } from '../../types';
 
 interface AdminPartnersPageProps {
@@ -220,43 +221,28 @@ export default function AdminPartnersPage({ onNotify }: AdminPartnersPageProps) 
 
   return (
     <div className="portal-page-wrap">
-      <div className="portal-page-header-between">
-        <div>
-          <h1>Partner Fleet</h1>
-          <p className="portal-page-subtitle">
-            Approve partner registrations, monitor live workload, and manage delivery availability.
-          </p>
-        </div>
-        <button type="button" className="btn-primary btn-sm" onClick={openAddPartner}>
-          <Plus size={16} /> Add Partner
-        </button>
-      </div>
+      <PageHeader
+        title="Partner Fleet"
+        subtitle="Approve partner registrations, monitor live workload, and manage delivery availability."
+        actions={
+          <Button variant="primary" size="sm" leftIcon={<Plus size={16} />} onClick={openAddPartner}>
+            Add Partner
+          </Button>
+        }
+      />
 
       <DateRangeFilterBar value={dateRange} onChange={setDateRange} />
 
-      {/* Tabs */}
-      <div className="partner-tabs-bar" role="tablist">
-        <button
-          type="button"
-          className={`partner-tab-btn ${tab === 'pending' ? 'active' : ''}`}
-          onClick={() => setTab('pending')}
-        >
-          Pending Approval ({pendingPartners.length})
-        </button>
-        <button
-          type="button"
-          className={`partner-tab-btn ${tab === 'active' ? 'active' : ''}`}
-          onClick={() => setTab('active')}
-        >
-          Active ({activePartners.length})
-        </button>
-        <button
-          type="button"
-          className={`partner-tab-btn ${tab === 'inactive' ? 'active' : ''}`}
-          onClick={() => setTab('inactive')}
-        >
-          Inactive ({inactivePartners.length})
-        </button>
+      <div style={{ marginBottom: '1rem' }}>
+        <Tabs
+          activeId={tab}
+          onChange={setTab}
+          items={[
+            { id: 'pending', label: 'Pending Approval', count: pendingPartners.length },
+            { id: 'active', label: 'Active', count: activePartners.length },
+            { id: 'inactive', label: 'Inactive', count: inactivePartners.length },
+          ]}
+        />
       </div>
 
       {loading ? (
@@ -325,47 +311,52 @@ export default function AdminPartnersPage({ onNotify }: AdminPartnersPageProps) 
                 <div className="addr-card-actions">
                   {st === 'pending' ? (
                     <>
-                      <button
-                        type="button"
-                        className="btn-primary btn-xs"
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        leftIcon={<CheckCircle2 size={13} />}
                         onClick={() => handleApprove(p.id)}
                       >
-                        <CheckCircle2 size={13} /> Approve
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-danger btn-xs"
+                        Approve
+                      </Button>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        leftIcon={<XCircle size={13} />}
                         onClick={() => {
                           setRejectTarget(p);
                           setRejectReason('');
                         }}
                       >
-                        <XCircle size={13} /> Reject
-                      </button>
+                        Reject
+                      </Button>
                     </>
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        className="btn-ghost btn-xs"
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={<Eye size={13} />}
                         onClick={() => openDetails(p)}
                       >
-                        <Eye size={13} /> Details
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-ghost btn-xs"
+                        Details
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        leftIcon={<Edit2 size={13} />}
                         onClick={() => openEditPartner(p)}
                       >
-                        <Edit2 size={13} /> Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn-ghost btn-xs"
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        leftIcon={<Power size={13} />}
                         onClick={() => handleToggleActive(p)}
                       >
-                        <Power size={13} /> {p.isActive !== false && st === 'approved' ? 'Deactivate' : 'Activate'}
-                      </button>
+                        {p.isActive !== false && st === 'approved' ? 'Deactivate' : 'Activate'}
+                      </Button>
                     </>
                   )}
                 </div>
@@ -381,9 +372,9 @@ export default function AdminPartnersPage({ onNotify }: AdminPartnersPageProps) 
           <div className="portal-modal-card glass" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <h2>{editingPartner ? 'Edit Partner' : 'Add Delivery Partner'}</h2>
-              <button type="button" className="btn-ghost btn-sm" onClick={() => setFormOpen(false)}>
+              <Button variant="icon" size="sm" onClick={() => setFormOpen(false)} aria-label="Close">
                 <X size={18} />
-              </button>
+              </Button>
             </div>
             <form onSubmit={handleSavePartner} className="portal-form-stack">
               <div className="form-group">
@@ -441,12 +432,12 @@ export default function AdminPartnersPage({ onNotify }: AdminPartnersPageProps) 
                 />
               </div>
               <div className="modal-actions">
-                <button type="button" className="btn-ghost" onClick={() => setFormOpen(false)}>
+                <Button variant="ghost" onClick={() => setFormOpen(false)}>
                   Cancel
-                </button>
-                <button type="submit" className="btn-primary" disabled={saving}>
+                </Button>
+                <Button type="submit" variant="primary" loading={saving}>
                   {saving ? 'Saving…' : editingPartner ? 'Save Changes' : 'Add Partner'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -471,12 +462,12 @@ export default function AdminPartnersPage({ onNotify }: AdminPartnersPageProps) 
                 />
               </div>
               <div className="modal-actions">
-                <button type="button" className="btn-ghost" onClick={() => setRejectTarget(null)}>
+                <Button variant="ghost" onClick={() => setRejectTarget(null)}>
                   Cancel
-                </button>
-                <button type="submit" className="btn-danger">
+                </Button>
+                <Button type="submit" variant="danger">
                   Confirm Reject
-                </button>
+                </Button>
               </div>
             </form>
           </div>
@@ -494,13 +485,14 @@ export default function AdminPartnersPage({ onNotify }: AdminPartnersPageProps) 
                   {detailPartner.phone} • {detailPartner.homeAddress || detailPartner.address || 'No address'}
                 </p>
               </div>
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
+              <Button
+                variant="icon"
+                size="sm"
                 onClick={() => setDetailPartner(null)}
+                aria-label="Close"
               >
                 <X size={18} />
-              </button>
+              </Button>
             </div>
 
             {unassignedOrders.length > 0 && detailPartner.isActive !== false && (
@@ -519,14 +511,14 @@ export default function AdminPartnersPage({ onNotify }: AdminPartnersPageProps) 
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    className="btn-primary btn-sm"
+                  <Button
+                    variant="primary"
+                    size="sm"
                     disabled={!manualOrderId}
                     onClick={handleManualAssign}
                   >
                     Assign
-                  </button>
+                  </Button>
                 </div>
               </div>
             )}

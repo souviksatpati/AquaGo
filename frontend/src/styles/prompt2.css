@@ -1735,3 +1735,14 @@ a.water-primary-btn,
 [data-theme="dark"] .role-accent-partner .unified-hero-title { color: var(--accent); }
 .role-accent-admin .unified-hero-title { color: var(--primary-strong); }
 [data-theme="dark"] .role-accent-admin .unified-hero-title { color: var(--cyan); }
+
+/* ─── OWNER PORTAL MOBILE 2-COLUMN STATS ─── */
+@media (max-width: 639px) {
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 0.65rem !important;
+  }
+  .admin-kpi-card {
+    padding: 0.85rem 0.75rem !important;
+  }
+}

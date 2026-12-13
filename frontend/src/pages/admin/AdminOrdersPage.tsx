@@ -6,6 +6,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Search, RefreshCw, X, Phone, MapPin, UserCheck, XCircle } from 'lucide-react';
 import { apiAdmin } from '../../services/api';
 import LocationMapPicker from '../../components/LocationMapPicker';
+import { Button, PageHeader } from '../../components/ui';
 import type { Order, PartnerUser, NotificationType } from '../../types';
 
 interface AdminOrdersPageProps {
@@ -122,17 +123,15 @@ export default function AdminOrdersPage({ onNotify }: AdminOrdersPageProps) {
 
   return (
     <div className="portal-page-wrap">
-      <div className="portal-page-header-between">
-        <div>
-          <h1>Orders</h1>
-          <p className="portal-page-subtitle">
-            Manage live customer orders, assign partners, and inspect full order timelines.
-          </p>
-        </div>
-        <button type="button" className="btn-ghost btn-sm" onClick={loadData}>
-          <RefreshCw size={15} /> Refresh
-        </button>
-      </div>
+      <PageHeader
+        title="Orders"
+        subtitle="Manage live customer & dealer orders, assign partners, and inspect full order timelines."
+        actions={
+          <Button variant="secondary" size="sm" responsiveIconOnly leftIcon={<RefreshCw size={15} />} onClick={loadData}>
+            Refresh
+          </Button>
+        }
+      />
 
       {/* Filters Bar */}
       <div className="admin-filters-bar glass">
@@ -285,25 +284,25 @@ export default function AdminOrdersPage({ onNotify }: AdminOrdersPageProps) {
           {/* Pagination */}
           {totalPages > 1 && (
             <div className="pagination-bar">
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={page <= 1}
                 onClick={() => setPage((p) => p - 1)}
               >
                 Prev
-              </button>
+              </Button>
               <span>
                 Page {page} of {totalPages}
               </span>
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
+              <Button
+                variant="ghost"
+                size="sm"
                 disabled={page >= totalPages}
                 onClick={() => setPage((p) => p + 1)}
               >
                 Next
-              </button>
+              </Button>
             </div>
           )}
         </>
@@ -320,14 +319,14 @@ export default function AdminOrdersPage({ onNotify }: AdminOrdersPageProps) {
                   {selectedOrder.status.replace(/_/g, ' ')}
                 </span>
               </div>
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
+              <Button
+                variant="icon"
+                size="sm"
                 onClick={() => setSelectedOrder(null)}
                 aria-label="Close"
               >
                 <X size={20} />
-              </button>
+              </Button>
             </div>
 
             <div className="detail-info-grid">
@@ -445,14 +444,15 @@ export default function AdminOrdersPage({ onNotify }: AdminOrdersPageProps) {
                       </option>
                     ))}
                   </select>
-                  <button
-                    type="button"
-                    className="btn-primary btn-sm"
+                  <Button
+                    variant="primary"
+                    size="sm"
                     disabled={busy}
+                    leftIcon={<UserCheck size={15} />}
                     onClick={handleAssign}
                   >
-                    <UserCheck size={15} /> {selectedOrder.partnerId ? 'Reassign' : 'Assign'}
-                  </button>
+                    {selectedOrder.partnerId ? 'Reassign' : 'Assign'}
+                  </Button>
                 </div>
 
                 <div className="cancel-row">
@@ -463,14 +463,15 @@ export default function AdminOrdersPage({ onNotify }: AdminOrdersPageProps) {
                     value={cancelReason}
                     onChange={(e) => setCancelReason(e.target.value)}
                   />
-                  <button
-                    type="button"
-                    className="btn-danger btn-sm"
+                  <Button
+                    variant="danger"
+                    size="sm"
                     disabled={busy}
+                    leftIcon={<XCircle size={15} />}
                     onClick={handleCancel}
                   >
-                    <XCircle size={15} /> Cancel Order
-                  </button>
+                    Cancel Order
+                  </Button>
                 </div>
               </div>
             )}

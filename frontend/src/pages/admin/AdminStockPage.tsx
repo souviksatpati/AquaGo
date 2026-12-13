@@ -5,6 +5,7 @@
 import { useState, useEffect, useCallback, useMemo, type FormEvent } from 'react';
 import { RefreshCw, Plus, Minus, Sliders, Search, Droplets } from 'lucide-react';
 import { apiAdmin } from '../../services/api';
+import { Button, PageHeader } from '../../components/ui';
 import type { Product, StockMovement, NotificationType } from '../../types';
 
 interface AdminStockPageProps {
@@ -134,17 +135,15 @@ export default function AdminStockPage({ onNotify }: AdminStockPageProps) {
 
   return (
     <div className="portal-page-wrap">
-      <div className="portal-page-header-between">
-        <div>
-          <h1>Inventory & Stocks</h1>
-          <p className="portal-page-subtitle">
-            Warehouse stock levels and immutable PostgreSQL movement ledger.
-          </p>
-        </div>
-        <button type="button" className="btn-ghost btn-sm" onClick={loadData}>
-          <RefreshCw size={15} /> Refresh
-        </button>
-      </div>
+      <PageHeader
+        title="Inventory & Stocks"
+        subtitle="Warehouse stock levels and immutable PostgreSQL movement ledger."
+        actions={
+          <Button variant="secondary" size="sm" responsiveIconOnly leftIcon={<RefreshCw size={15} />} onClick={loadData}>
+            Refresh
+          </Button>
+        }
+      />
 
       {/* Summary Cards */}
       <div className="admin-kpi-grid">
@@ -220,27 +219,30 @@ export default function AdminStockPage({ onNotify }: AdminStockPageProps) {
                       </td>
                       <td>
                         <div className="stock-actions-inline">
-                          <button
-                            type="button"
-                            className="btn-primary btn-xs"
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            leftIcon={<Plus size={13} />}
                             onClick={() => openAdjust(item.productId, item.productName, 'add')}
                           >
-                            <Plus size={13} /> Add
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-danger btn-xs"
+                            Add
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            leftIcon={<Minus size={13} />}
                             onClick={() => openAdjust(item.productId, item.productName, 'remove')}
                           >
-                            <Minus size={13} /> Remove
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-ghost btn-xs"
+                            Remove
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            leftIcon={<Sliders size={13} />}
                             onClick={() => openAdjust(item.productId, item.productName, 'adjust')}
                           >
-                            <Sliders size={13} /> Adjust
-                          </button>
+                            Adjust
+                          </Button>
                         </div>
                       </td>
                     </tr>
@@ -363,12 +365,12 @@ export default function AdminStockPage({ onNotify }: AdminStockPageProps) {
                 />
               </div>
               <div className="modal-actions">
-                <button type="button" className="btn-ghost" onClick={() => setAdjustModal(null)}>
+                <Button variant="ghost" onClick={() => setAdjustModal(null)}>
                   Cancel
-                </button>
-                <button type="submit" className="btn-primary" disabled={submitting}>
+                </Button>
+                <Button type="submit" variant="primary" loading={submitting}>
                   {submitting ? 'Saving…' : 'Confirm'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>

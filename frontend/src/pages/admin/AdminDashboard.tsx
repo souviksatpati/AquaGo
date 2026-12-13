@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { apiAdmin } from '../../services/api';
 import DateRangeFilterBar, { useUrlDateRange } from '../../components/admin/DateRangeFilterBar';
+import { Button, PageHeader } from '../../components/ui';
 import type { Order, PartnerUser, NotificationType } from '../../types';
 
 interface AdminDashboardProps {
@@ -123,24 +124,24 @@ export default function AdminDashboard({ onNotify }: AdminDashboardProps) {
 
   return (
     <div className="portal-page-wrap">
-      <div className="portal-page-header-between">
-        <div>
-          <h1>Operations Overview</h1>
-          <p className="portal-page-subtitle">
-            Live business metrics in Asia/Kolkata timezone. Auto-refreshes every 10s.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="btn-ghost btn-sm"
-          onClick={() => {
-            setNewOrderAlert(false);
-            fetchOverview(false);
-          }}
-        >
-          <RefreshCw size={15} /> Refresh
-        </button>
-      </div>
+      <PageHeader
+        title="Operations Overview"
+        subtitle="Live business metrics in Asia/Kolkata timezone. Auto-refreshes every 10s."
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            responsiveIconOnly
+            leftIcon={<RefreshCw size={15} />}
+            onClick={() => {
+              setNewOrderAlert(false);
+              fetchOverview(false);
+            }}
+          >
+            Refresh
+          </Button>
+        }
+      />
 
       <DateRangeFilterBar value={dateRange} onChange={setDateRange} />
 
@@ -265,30 +266,32 @@ export default function AdminDashboard({ onNotify }: AdminDashboardProps) {
                       ))}
                     </select>
 
-                    <button
-                      type="button"
-                      className="btn-primary btn-sm"
+                    <Button
+                      variant="primary"
+                      size="sm"
                       disabled={isBusy}
                       onClick={() => handleAssignPartner(order.id)}
                     >
                       Assign
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-ghost btn-sm"
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       disabled={isBusy}
+                      leftIcon={<Clock size={14} />}
                       onClick={() => handleKeepWaiting(order.id)}
                     >
-                      <Clock size={14} /> Keep Waiting
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-danger btn-sm"
+                      Keep Waiting
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
                       disabled={isBusy}
+                      leftIcon={<XCircle size={14} />}
                       onClick={() => handleCancelOrder(order.id)}
                     >
-                      <XCircle size={14} /> Cancel
-                    </button>
+                      Cancel
+                    </Button>
                   </div>
                 </div>
               );

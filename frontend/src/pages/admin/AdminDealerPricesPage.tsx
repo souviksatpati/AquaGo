@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { Save, History, AlertCircle } from 'lucide-react';
 import { apiAdmin } from '../../services/api';
 import { resolveMediaUrl, WATER_JAR_FALLBACK_SVG } from '../../utils/media';
+import { Button, Modal, PageHeader } from '../../components/ui';
 import type { NotificationType } from '../../types';
 
 interface AdminDealerPricesPageProps {
@@ -99,18 +100,21 @@ export default function AdminDealerPricesPage({ onNotify }: AdminDealerPricesPag
 
   return (
     <div className="portal-page-wrap">
-      <div className="portal-page-header-between">
-        <div>
-          <h1>Price for Dealer</h1>
-          <p className="portal-page-subtitle">
-            Set wholesale rates for approved dealers. Products without a dealer price are hidden from dealers. Changes apply to new orders only.
-          </p>
-        </div>
-        <button type="button" className="btn-primary-action" style={{ width: 'auto' }} onClick={handleSaveAll} disabled={savingAll || loading}>
-          <Save size={16} />
-          <span>{savingAll ? 'Saving…' : 'Save all'}</span>
-        </button>
-      </div>
+      <PageHeader
+        title="Price for Dealer"
+        subtitle="Set wholesale rates for approved dealers. Products without a dealer price are hidden from dealers. Changes apply to new orders only."
+        actions={
+          <Button
+            variant="primary"
+            onClick={handleSaveAll}
+            loading={savingAll}
+            disabled={loading}
+            leftIcon={<Save size={16} />}
+          >
+            {savingAll ? 'Saving…' : 'Save all'}
+          </Button>
+        }
+      />
 
       {loading ? (
         <div className="skeleton-row" />
@@ -161,17 +165,18 @@ export default function AdminDealerPricesPage({ onNotify }: AdminDealerPricesPag
                   </label>
 
                   <div className="dp-btn-group">
-                    <button
-                      type="button"
-                      className="btn-primary btn-sm"
-                      disabled={savingId === p.id}
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      loading={savingId === p.id}
+                      leftIcon={<Save size={14} />}
                       onClick={() => handleSaveRow(p.id)}
                     >
-                      <Save size={14} /> {savingId === p.id ? 'Saving…' : 'Save'}
-                    </button>
-                    <button type="button" className="btn-ghost btn-sm" onClick={() => openHistory(p)}>
-                      <History size={14} /> History
-                    </button>
+                      {savingId === p.id ? 'Saving…' : 'Save'}
+                    </Button>
+                    <Button variant="ghost" size="sm" leftIcon={<History size={14} />} onClick={() => openHistory(p)}>
+                      History
+                    </Button>
                   </div>
                 </div>
               </article>
@@ -180,36 +185,37 @@ export default function AdminDealerPricesPage({ onNotify }: AdminDealerPricesPag
         </div>
       )}
 
-      {historyProduct && (
-        <div className="modal-backdrop" onClick={() => setHistoryProduct(null)}>
-          <div className="modal-card glass" onClick={(e) => e.stopPropagation()}>
-            <h3>Price History — {historyProduct.name}</h3>
-            {historyRows.length === 0 ? (
-              <p>No price changes recorded yet.</p>
-            ) : (
-              <div className="history-list">
-                {historyRows.map((h) => (
-                  <div key={h.id} className="history-item-row">
-                    <div>
-                      <strong>{h.priceType}</strong>
-                      <span>
-                        {h.oldPricePaise != null ? `₹${(h.oldPricePaise / 100).toFixed(0)}` : 'Unset'} → ₹
-                        {(h.newPricePaise / 100).toFixed(0)}
-                      </span>
-                    </div>
-                    <small>
-                      {h.changedBy} • {new Date(h.createdAt).toLocaleString('en-IN')}
-                    </small>
-                  </div>
-                ))}
+      <Modal
+        open={Boolean(historyProduct)}
+        onClose={() => setHistoryProduct(null)}
+        title={`Price History — ${historyProduct?.name || ''}`}
+        footer={
+          <Button variant="secondary" onClick={() => setHistoryProduct(null)}>
+            Close
+          </Button>
+        }
+      >
+        {historyRows.length === 0 ? (
+          <p>No price changes recorded yet.</p>
+        ) : (
+          <div className="history-list">
+            {historyRows.map((h) => (
+              <div key={h.id} className="history-item-row">
+                <div>
+                  <strong>{h.priceType}</strong>
+                  <span>
+                    {h.oldPricePaise != null ? `₹${(h.oldPricePaise / 100).toFixed(0)}` : 'Unset'} → ₹
+                    {(h.newPricePaise / 100).toFixed(0)}
+                  </span>
+                </div>
+                <small>
+                  {h.changedBy} • {new Date(h.createdAt).toLocaleString('en-IN')}
+                </small>
               </div>
-            )}
-            <button type="button" className="btn-outline" style={{ marginTop: '1rem' }} onClick={() => setHistoryProduct(null)}>
-              Close
-            </button>
+            ))}
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { RefreshCw, Search, X, FileText } from 'lucide-react';
 import { apiAdmin } from '../../services/api';
 import DateRangeFilterBar, { useUrlDateRange } from '../../components/admin/DateRangeFilterBar';
+import { Button, PageHeader } from '../../components/ui';
 import type { Order, NotificationType } from '../../types';
 
 interface AdminBillsPageProps {
@@ -70,17 +71,22 @@ export default function AdminBillsPage({ onNotify }: AdminBillsPageProps) {
 
   return (
     <div className="portal-page-wrap">
-      <div className="portal-page-header-between">
-        <div>
-          <h1>Payments & Bills</h1>
-          <p className="portal-page-subtitle">
-            Date-filtered financial summary and order ledger (revenue counts delivered orders only).
-          </p>
-        </div>
-        <button type="button" className="btn-ghost btn-sm no-print" onClick={loadData}>
-          <RefreshCw size={15} /> Refresh
-        </button>
-      </div>
+      <PageHeader
+        title="Payments & Bills"
+        subtitle="Date-filtered financial summary and order ledger (revenue counts delivered orders only)."
+        actions={
+          <Button
+            variant="secondary"
+            size="sm"
+            responsiveIconOnly
+            className="no-print"
+            leftIcon={<RefreshCw size={15} />}
+            onClick={loadData}
+          >
+            Refresh
+          </Button>
+        }
+      />
 
       <DateRangeFilterBar value={dateRange} onChange={setDateRange} />
 
@@ -181,9 +187,9 @@ export default function AdminBillsPage({ onNotify }: AdminBillsPageProps) {
                         <td>{String(o.status).replace(/_/g, ' ')}</td>
                         <td>{o.partnerName || 'Unassigned'}</td>
                         <td>
-                          <button type="button" className="btn-ghost btn-xs" onClick={() => setSelectedOrder(o)}>
-                            <FileText size={13} /> Invoice
-                          </button>
+                          <Button variant="secondary" size="sm" leftIcon={<FileText size={13} />} onClick={() => setSelectedOrder(o)}>
+                            Invoice
+                          </Button>
                         </td>
                       </tr>
                     );
@@ -213,9 +219,9 @@ export default function AdminBillsPage({ onNotify }: AdminBillsPageProps) {
                     <div className="amc-items">{(o.items || []).map((i) => `${i.productName} ×${i.quantity}`).join(', ')}</div>
                     <div className="amc-row">
                       <strong>₹{amount.toFixed(0)} ({payStatus})</strong>
-                      <button type="button" className="btn-ghost btn-xs" onClick={() => setSelectedOrder(o)}>
-                        <FileText size={13} /> Invoice
-                      </button>
+                      <Button variant="secondary" size="sm" leftIcon={<FileText size={13} />} onClick={() => setSelectedOrder(o)}>
+                        Invoice
+                      </Button>
                     </div>
                   </article>
                 );
@@ -224,13 +230,13 @@ export default function AdminBillsPage({ onNotify }: AdminBillsPageProps) {
 
             {totalPages > 1 && (
               <div className="pagination-row">
-                <button type="button" className="btn-ghost btn-xs" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
+                <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>
                   Prev
-                </button>
+                </Button>
                 <span>Page {page} of {totalPages}</span>
-                <button type="button" className="btn-ghost btn-xs" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                <Button variant="ghost" size="sm" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>
                   Next
-                </button>
+                </Button>
               </div>
             )}
           </>
@@ -243,9 +249,9 @@ export default function AdminBillsPage({ onNotify }: AdminBillsPageProps) {
           <div className="portal-modal-card glass printable-bill-sheet" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head no-print">
               <h2>Invoice — {selectedOrder.orderNumber || selectedOrder.id}</h2>
-              <button type="button" className="btn-ghost btn-sm" onClick={() => setSelectedOrder(null)}>
+              <Button variant="icon" size="sm" onClick={() => setSelectedOrder(null)} aria-label="Close">
                 <X size={18} />
-              </button>
+              </Button>
             </div>
 
             <div className="detail-info-grid">

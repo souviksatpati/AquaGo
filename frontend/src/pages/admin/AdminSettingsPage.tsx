@@ -15,6 +15,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { apiAdmin } from '../../services/api';
+import { Button } from '../../components/ui';
 import type { NotificationType } from '../../types';
 
 interface AdminSettingsPageProps {
@@ -339,9 +340,9 @@ export default function AdminSettingsPage({ onNotify }: AdminSettingsPageProps) 
                 }
               }}
             />
-            <button type="button" className="btn-secondary btn-sm" onClick={handleAddZone}>
-              <Plus size={15} /> Add
-            </button>
+            <Button variant="secondary" size="sm" leftIcon={<Plus size={15} />} onClick={handleAddZone}>
+              Add
+            </Button>
           </div>
           <div className="zones-chips-wrap">
             {deliveryZones.length === 0 ? (
@@ -350,14 +351,16 @@ export default function AdminSettingsPage({ onNotify }: AdminSettingsPageProps) 
               deliveryZones.map((z) => (
                 <span key={z} className="zone-chip">
                   {z}
-                  <button
-                    type="button"
+                  <Button
+                    variant="icon"
+                    size="sm"
                     className="zone-remove-btn"
+                    style={{ minHeight: '28px', minWidth: '28px', padding: '2px', border: 'none', background: 'transparent' }}
                     onClick={() => handleRemoveZone(z)}
                     aria-label={`Remove ${z}`}
                   >
                     <X size={13} />
-                  </button>
+                  </Button>
                 </span>
               ))
             )}
@@ -399,9 +402,9 @@ export default function AdminSettingsPage({ onNotify }: AdminSettingsPageProps) 
         </section>
 
         <div className="settings-save-row">
-          <button type="submit" className="btn-primary" disabled={saving}>
-            <Save size={16} /> {saving ? 'Saving…' : 'Save changes'}
-          </button>
+          <Button type="submit" variant="primary" loading={saving} leftIcon={<Save size={16} />}>
+            {saving ? 'Saving…' : 'Save changes'}
+          </Button>
         </div>
       </form>
 
@@ -444,9 +447,9 @@ export default function AdminSettingsPage({ onNotify }: AdminSettingsPageProps) 
             />
           </div>
           <div className="form-group" style={{ alignSelf: 'flex-end' }}>
-            <button type="submit" className="btn-secondary" disabled={savingPassword}>
+            <Button type="submit" variant="secondary" loading={savingPassword}>
               {savingPassword ? 'Updating…' : 'Change Password'}
-            </button>
+            </Button>
           </div>
         </form>
       </section>

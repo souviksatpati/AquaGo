@@ -5,6 +5,7 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react';
 import { Plus, Edit2, Trash2, Power, Droplets, Upload, X } from 'lucide-react';
 import { apiAdmin } from '../../services/api';
+import { Button, PageHeader } from '../../components/ui';
 import type { Product, NotificationType } from '../../types';
 
 interface AdminProductsPageProps {
@@ -142,17 +143,15 @@ export default function AdminProductsPage({ onNotify }: AdminProductsPageProps) 
 
   return (
     <div className="portal-page-wrap">
-      <div className="portal-page-header-between">
-        <div>
-          <h1>Products & Pricing</h1>
-          <p className="portal-page-subtitle">
-            Manage catalog items, photos, and live pricing. Past orders always keep their snapshot prices.
-          </p>
-        </div>
-        <button type="button" className="btn-primary btn-sm" onClick={openAddModal}>
-          <Plus size={16} /> Add Product
-        </button>
-      </div>
+      <PageHeader
+        title="Products & Pricing"
+        subtitle="Manage catalog items, photos, and live pricing. Past orders always keep their snapshot prices."
+        actions={
+          <Button variant="primary" size="sm" leftIcon={<Plus size={16} />} onClick={openAddModal}>
+            Add Product
+          </Button>
+        }
+      />
 
       {loading ? (
         <div className="shop-products-grid">
@@ -165,9 +164,9 @@ export default function AdminProductsPage({ onNotify }: AdminProductsPageProps) 
           <Droplets size={36} className="text-sky-500" />
           <h3>No products yet</h3>
           <p>Add your first water jar or bottle to make it available for customers.</p>
-          <button type="button" className="btn-primary" onClick={openAddModal}>
-            <Plus size={16} /> Add First Product
-          </button>
+          <Button variant="primary" leftIcon={<Plus size={16} />} onClick={openAddModal}>
+            Add First Product
+          </Button>
         </div>
       ) : (
         <div className="shop-products-grid">
@@ -204,27 +203,30 @@ export default function AdminProductsPage({ onNotify }: AdminProductsPageProps) 
                   </div>
 
                   <div className="addr-card-actions" style={{ marginTop: '0.75rem' }}>
-                    <button
-                      type="button"
-                      className="btn-ghost btn-xs"
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      leftIcon={<Edit2 size={13} />}
                       onClick={() => openEditModal(prod)}
                     >
-                      <Edit2 size={13} /> Edit
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-ghost btn-xs"
+                      Edit
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      leftIcon={<Power size={13} />}
                       onClick={() => handleToggleActive(prod)}
                     >
-                      <Power size={13} /> {prod.isActive ? 'Deactivate' : 'Activate'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-ghost btn-xs text-danger"
+                      {prod.isActive ? 'Deactivate' : 'Activate'}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      leftIcon={<Trash2 size={13} />}
                       onClick={() => handleDelete(prod)}
                     >
-                      <Trash2 size={13} /> Remove
-                    </button>
+                      Remove
+                    </Button>
                   </div>
                 </div>
               </div>
@@ -239,13 +241,14 @@ export default function AdminProductsPage({ onNotify }: AdminProductsPageProps) 
           <div className="portal-modal-card glass" onClick={(e) => e.stopPropagation()}>
             <div className="modal-head">
               <h2>{editingProd ? 'Edit Product' : 'Add New Product'}</h2>
-              <button
-                type="button"
-                className="btn-ghost btn-sm"
+              <Button
+                variant="icon"
+                size="sm"
                 onClick={() => setModalOpen(false)}
+                aria-label="Close"
               >
                 <X size={18} />
-              </button>
+              </Button>
             </div>
 
             <form onSubmit={handleSubmit} className="portal-form-stack">
@@ -337,12 +340,12 @@ export default function AdminProductsPage({ onNotify }: AdminProductsPageProps) 
               </div>
 
               <div className="modal-actions">
-                <button type="button" className="btn-ghost" onClick={() => setModalOpen(false)}>
+                <Button variant="ghost" onClick={() => setModalOpen(false)}>
                   Cancel
-                </button>
-                <button type="submit" className="btn-primary" disabled={saving}>
+                </Button>
+                <Button type="submit" variant="primary" loading={saving}>
                   {saving ? 'Saving…' : editingProd ? 'Save Changes' : 'Create Product'}
-                </button>
+                </Button>
               </div>
             </form>
           </div>
