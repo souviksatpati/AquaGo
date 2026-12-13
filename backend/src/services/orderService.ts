@@ -259,7 +259,7 @@ export class OrderService {
           items: true,
           timeline: { orderBy: { time: 'asc' } },
           payment: true,
-          customer: true,
+          customer: { include: { dealerProfile: true } },
         },
       });
 
@@ -275,7 +275,7 @@ export class OrderService {
       });
 
       return newOrder;
-    });
+    }, { timeout: 15000, maxWait: 10000 });
 
     // 4. Immediately trigger auto-assignment
     const mapped = mapPrismaOrder(createdOrder);
@@ -455,7 +455,7 @@ export class OrderService {
           items: true,
           timeline: { orderBy: { time: 'asc' } },
           payment: true,
-          customer: true,
+          customer: { include: { dealerProfile: true } },
           partner: true,
         },
       });
@@ -555,7 +555,7 @@ export class OrderService {
           items: true,
           timeline: { orderBy: { time: 'asc' } },
           payment: true,
-          customer: true,
+          customer: { include: { dealerProfile: true } },
           partner: true,
         },
       });
@@ -641,7 +641,7 @@ export class OrderService {
           items: true,
           timeline: { orderBy: { time: 'asc' } },
           payment: true,
-          customer: true,
+          customer: { include: { dealerProfile: true } },
           partner: true,
         },
       });

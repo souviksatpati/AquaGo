@@ -351,11 +351,18 @@ export default function PartnerDashboard({ onNotify }: PartnerDashboardProps) {
                   </span>
                 </div>
 
-                {/* Customer Info + Tap to Call */}
+                {/* Customer / Dealer Info + Tap to Call */}
                 <div className="p-customer-row">
                   <div>
-                    <span className="p-label">Customer</span>
-                    <strong>{order.customerName || 'Customer'}</strong>
+                    <span className="p-label">
+                      {order.orderType === 'DEALER' ? 'Dealer (Wholesale)' : 'Customer'}
+                    </span>
+                    <strong>{order.dealerBusinessName || order.customerName || 'Customer'}</strong>
+                    {order.orderType === 'DEALER' && order.dealerContactName && (
+                      <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+                        Contact: {order.dealerContactName}
+                      </div>
+                    )}
                   </div>
                   {order.customerPhone && (
                     <a href={`tel:${order.customerPhone}`} className="p-call-btn">

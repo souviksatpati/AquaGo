@@ -188,6 +188,8 @@ export interface Order {
   customerId: string;
   customerName?: string;
   customerPhone?: string;
+  dealerBusinessName?: string;
+  dealerContactName?: string;
   deliveryAddress: string;
   deliveryArea: string;
   pincode: string;

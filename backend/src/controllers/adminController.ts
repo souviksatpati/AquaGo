@@ -718,11 +718,30 @@ export class AdminController {
     }
   }
 
+  private async resolveDealerUserId(idOrProfileId: string): Promise<string | null> {
+    const byUser = await prisma.user.findUnique({ where: { id: idOrProfileId }, select: { id: true, role: true } });
+    if (byUser && byUser.role === 'DEALER') return byUser.id;
+    const byProfile = await prisma.dealerProfile.findUnique({ where: { id: idOrProfileId }, select: { userId: true } });
+    return byProfile?.userId ?? null;
+  }
+
   async approveDealer(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
-      const updated = await userRepo.update(req.params.id, { status: 'APPROVED' } as any);
+      const userId = await this.resolveDealerUserId(req.params.id);
+      if (!userId) throw new NotFoundError('Dealer not found.');
+      const updated = await userRepo.update(userId, { status: 'APPROVED', rejectionReason: null } as any);
       if (!updated) throw new NotFoundError('Dealer not found.');
       const { passwordHash, ...safe } = updated as any;
+
+      auditRepo.record({
+        action: 'DEALER_APPROVED',
+        entityType: 'dealer',
+        entityId: userId,
+        details: `Dealer ${safe.businessName || safe.name} approved`,
+        performedBy: req.user!.email,
+        userId: req.user!.id,
+      }).catch(() => { });
+
       res.json({ message: 'Dealer approved', dealer: safe });
     } catch (err: any) {
       res.status(err.statusCode || 400).json({ error: err.message });
@@ -731,12 +750,25 @@ export class AdminController {
 
   async rejectDealer(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
-      const updated = await userRepo.update(req.params.id, {
+      const userId = await this.resolveDealerUserId(req.params.id);
+      if (!userId) throw new NotFoundError('Dealer not found.');
+      const reason = String(req.body?.reason || '').trim() || 'Not approved';
+      const updated = await userRepo.update(userId, {
         status: 'REJECTED',
-        rejectionReason: req.body?.reason || 'Not approved',
+        rejectionReason: reason,
       } as any);
       if (!updated) throw new NotFoundError('Dealer not found.');
       const { passwordHash, ...safe } = updated as any;
+
+      auditRepo.record({
+        action: 'DEALER_REJECTED',
+        entityType: 'dealer',
+        entityId: userId,
+        details: `Dealer ${safe.businessName || safe.name} rejected: ${reason}`,
+        performedBy: req.user!.email,
+        userId: req.user!.id,
+      }).catch(() => { });
+
       res.json({ message: 'Dealer rejected', dealer: safe });
     } catch (err: any) {
       res.status(err.statusCode || 400).json({ error: err.message });
@@ -745,9 +777,21 @@ export class AdminController {
 
   async suspendDealer(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
-      const updated = await userRepo.update(req.params.id, { status: 'SUSPENDED' } as any);
+      const userId = await this.resolveDealerUserId(req.params.id);
+      if (!userId) throw new NotFoundError('Dealer not found.');
+      const updated = await userRepo.update(userId, { status: 'SUSPENDED' } as any);
       if (!updated) throw new NotFoundError('Dealer not found.');
       const { passwordHash, ...safe } = updated as any;
+
+      auditRepo.record({
+        action: 'DEALER_SUSPENDED',
+        entityType: 'dealer',
+        entityId: userId,
+        details: `Dealer ${safe.businessName || safe.name} suspended`,
+        performedBy: req.user!.email,
+        userId: req.user!.id,
+      }).catch(() => { });
+
       res.json({ message: 'Dealer suspended', dealer: safe });
     } catch (err: any) {
       res.status(err.statusCode || 400).json({ error: err.message });
@@ -756,9 +800,21 @@ export class AdminController {
 
   async reactivateDealer(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
-      const updated = await userRepo.update(req.params.id, { status: 'APPROVED' } as any);
+      const userId = await this.resolveDealerUserId(req.params.id);
+      if (!userId) throw new NotFoundError('Dealer not found.');
+      const updated = await userRepo.update(userId, { status: 'APPROVED', rejectionReason: null } as any);
       if (!updated) throw new NotFoundError('Dealer not found.');
       const { passwordHash, ...safe } = updated as any;
+
+      auditRepo.record({
+        action: 'DEALER_REACTIVATED',
+        entityType: 'dealer',
+        entityId: userId,
+        details: `Dealer ${safe.businessName || safe.name} reactivated`,
+        performedBy: req.user!.email,
+        userId: req.user!.id,
+      }).catch(() => { });
+
       res.json({ message: 'Dealer reactivated', dealer: safe });
     } catch (err: any) {
       res.status(err.statusCode || 400).json({ error: err.message });

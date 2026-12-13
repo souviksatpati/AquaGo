@@ -163,7 +163,10 @@ export default function AdminBillsPage({ onNotify }: AdminBillsPageProps) {
                         <td><strong>{o.orderNumber || o.id}</strong></td>
                         <td>{o.createdAt ? new Date(o.createdAt).toLocaleDateString('en-IN') : '—'}</td>
                         <td>
-                          <div>{o.customerName || 'Customer'}</div>
+                          <div>{o.dealerBusinessName || o.customerName || 'Customer'}</div>
+                          {o.orderType === 'DEALER' && o.dealerContactName && (
+                            <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{o.dealerContactName}</div>
+                          )}
                           <span className={`order-type-badge ${isDealer ? 'dealer' : 'customer'}`}>
                             {isDealer ? 'Dealer' : 'Customer'}
                           </span>
@@ -203,7 +206,10 @@ export default function AdminBillsPage({ onNotify }: AdminBillsPageProps) {
                         {isDealer ? 'Dealer' : 'Customer'}
                       </span>
                     </div>
-                    <div className="amc-sub">{o.customerName || 'Customer'} • {o.partnerName || 'Unassigned'}</div>
+                    <div className="amc-sub">
+                      {o.dealerBusinessName || o.customerName || 'Customer'}
+                      {isDealer && o.dealerContactName ? ` (${o.dealerContactName})` : ''} • {o.partnerName || 'Unassigned'}
+                    </div>
                     <div className="amc-items">{(o.items || []).map((i) => `${i.productName} ×${i.quantity}`).join(', ')}</div>
                     <div className="amc-row">
                       <strong>₹{amount.toFixed(0)} ({payStatus})</strong>
@@ -246,7 +252,9 @@ export default function AdminBillsPage({ onNotify }: AdminBillsPageProps) {
               <div>
                 <span className="detail-label">Billed To ({selectedOrder.orderType || 'CUSTOMER'})</span>
                 <p>
-                  <strong>{selectedOrder.customerName}</strong> ({selectedOrder.customerPhone})
+                  <strong>{selectedOrder.dealerBusinessName || selectedOrder.customerName}</strong>{' '}
+                  {selectedOrder.orderType === 'DEALER' && selectedOrder.dealerContactName ? `(${selectedOrder.dealerContactName}) ` : ''}
+                  ({selectedOrder.customerPhone})
                   <br />
                   {selectedOrder.deliveryAddress}, {selectedOrder.deliveryArea} — {selectedOrder.pincode}
                 </p>

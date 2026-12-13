@@ -16,9 +16,10 @@ import {
   Building2,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { apiDealer } from '../../services/api';
+import { apiDealer, getSession, saveSession } from '../../services/api';
 import { resolveMediaUrl, WATER_JAR_FALLBACK_SVG } from '../../utils/media';
 import LocationMapPicker from '../../components/LocationMapPicker';
+import { Button, Card, Input } from '../../components/ui';
 import type { Order, NotificationType } from '../../types';
 
 interface DealerDashboardProps {
@@ -45,10 +46,35 @@ interface CartItem {
 const DEALER_CART_KEY = 'aquago_dealer_cart';
 
 export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
-  const { dealer, logoutDealer } = useAuth();
+  const { dealer, logoutDealer, refreshSessions } = useAuth();
   const navigate = useNavigate();
 
   const statusUpper = String(dealer?.status || 'PENDING').toUpperCase();
+
+  // Re-apply form state for rejected dealers
+  const [reapplyBizName, setReapplyBizName] = useState(dealer?.businessName || '');
+  const [reapplyContact, setReapplyContact] = useState(dealer?.contactName || dealer?.name || '');
+  const [reapplyMobile, setReapplyMobile] = useState(dealer?.mobile || dealer?.phone || '');
+  const [reapplyAddress, setReapplyAddress] = useState(dealer?.businessAddress || '');
+  const [reapplyGstin, setReapplyGstin] = useState(dealer?.gstin || '');
+  const [reapplying, setReapplying] = useState(false);
+
+  useEffect(() => {
+    apiDealer.getProfile().then((res) => {
+      if (res?.dealer) {
+        const cur = getSession('dealer');
+        if (cur) {
+          saveSession('dealer', { ...cur, user: res.dealer });
+          refreshSessions();
+        }
+        setReapplyBizName(res.dealer.businessName || '');
+        setReapplyContact(res.dealer.contactName || res.dealer.name || '');
+        setReapplyMobile(res.dealer.mobile || res.dealer.phone || '');
+        setReapplyAddress(res.dealer.businessAddress || '');
+        setReapplyGstin(res.dealer.gstin || '');
+      }
+    }).catch(() => {});
+  }, [refreshSessions]);
 
   const [products, setProducts] = useState<DealerProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -153,29 +179,99 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
   if (statusUpper === 'PENDING') {
     return (
       <div className="portal-status-gate">
-        <div className="status-gate-card glass">
-          <Clock size={44} className="text-amber-500" />
+        <Card className="status-gate-card" style={{ maxWidth: 480, margin: '0 auto', textAlign: 'center' }}>
+          <Clock size={44} color="var(--warning)" style={{ margin: '0 auto 0.5rem' }} />
           <h2>Waiting for owner approval</h2>
           <p>
             Your wholesale dealer account for <strong>{dealer?.businessName}</strong> is currently under review.
             Wholesale pricing and bulk ordering unlock immediately once the owner approves your application.
           </p>
-          <button type="button" className="btn-outline" onClick={() => logoutDealer().then(() => navigate('/login/dealer'))}>
+          <Button variant="secondary" onClick={() => logoutDealer().then(() => navigate('/login?role=dealer'))}>
             Sign Out
-          </button>
-        </div>
+          </Button>
+        </Card>
       </div>
     );
   }
 
   if (statusUpper === 'REJECTED') {
+    const handleReapply = async (e: React.FormEvent) => {
+      e.preventDefault();
+      if (reapplying) return;
+      setReapplying(true);
+      try {
+        const res = await apiDealer.reapply({
+          businessName: reapplyBizName.trim(),
+          contactName: reapplyContact.trim(),
+          mobile: reapplyMobile.trim(),
+          businessAddress: reapplyAddress.trim(),
+          gstin: reapplyGstin.trim() || undefined,
+        });
+        const cur = getSession('dealer');
+        if (cur && res.dealer) {
+          saveSession('dealer', { ...cur, user: res.dealer });
+          refreshSessions();
+        }
+        onNotify?.('Application updated and resubmitted for approval!', 'success');
+      } catch (err: any) {
+        onNotify?.(err?.message || 'Could not resubmit application.', 'error');
+      } finally {
+        setReapplying(false);
+      }
+    };
+
     return (
       <div className="portal-status-gate">
-        <div className="status-gate-card glass">
-          <ShieldAlert size={44} className="text-red-500" />
-          <h2>Dealer Application Rejected</h2>
-          <p>Reason: {dealer?.rejectionReason || 'Not approved by operations.'}</p>
-        </div>
+        <Card className="status-gate-card" style={{ maxWidth: 520, margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: '1rem' }}>
+            <ShieldAlert size={44} color="var(--danger)" style={{ margin: '0 auto 0.5rem' }} />
+            <h2 style={{ margin: 0 }}>Dealer Application Rejected</h2>
+            <p style={{ color: 'var(--danger)', fontWeight: 600, marginTop: '0.35rem' }}>
+              Reason: {dealer?.rejectionReason || 'Not approved by operations.'}
+            </p>
+          </div>
+
+          <form onSubmit={handleReapply} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <Input
+              label="Business Name"
+              value={reapplyBizName}
+              onChange={(e) => setReapplyBizName(e.target.value)}
+              required
+            />
+            <Input
+              label="Contact Name"
+              value={reapplyContact}
+              onChange={(e) => setReapplyContact(e.target.value)}
+              required
+            />
+            <Input
+              label="Mobile Number"
+              type="tel"
+              value={reapplyMobile}
+              onChange={(e) => setReapplyMobile(e.target.value)}
+              required
+            />
+            <Input
+              label="Business Address"
+              value={reapplyAddress}
+              onChange={(e) => setReapplyAddress(e.target.value)}
+              required
+            />
+            <Input
+              label="GSTIN (Optional)"
+              value={reapplyGstin}
+              onChange={(e) => setReapplyGstin(e.target.value)}
+            />
+            <div style={{ display: 'flex', gap: '0.6rem', marginTop: '0.5rem', flexWrap: 'wrap' }}>
+              <Button type="submit" variant="primary" loading={reapplying} fullWidth>
+                {reapplying ? 'Resubmitting…' : 'Edit & Re-apply'}
+              </Button>
+              <Button variant="ghost" fullWidth onClick={() => logoutDealer().then(() => navigate('/login?role=dealer'))}>
+                Sign Out
+              </Button>
+            </div>
+          </form>
+        </Card>
       </div>
     );
   }
@@ -183,11 +279,14 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
   if (statusUpper === 'SUSPENDED') {
     return (
       <div className="portal-status-gate">
-        <div className="status-gate-card glass">
-          <ShieldAlert size={44} className="text-red-500" />
+        <Card className="status-gate-card" style={{ maxWidth: 480, margin: '0 auto', textAlign: 'center' }}>
+          <ShieldAlert size={44} color="var(--danger)" style={{ margin: '0 auto 0.5rem' }} />
           <h2>Account Suspended</h2>
           <p>Your wholesale dealer account has been suspended. Please contact AquaGo support.</p>
-        </div>
+          <Button variant="secondary" onClick={() => logoutDealer().then(() => navigate('/login?role=dealer'))}>
+            Sign Out
+          </Button>
+        </Card>
       </div>
     );
   }

@@ -139,6 +139,8 @@ export interface Order {
   customerId?: string;
   customerName?: string;
   customerPhone?: string;
+  dealerBusinessName?: string;
+  dealerContactName?: string;
   phone?: string;
   qty?: number;
   size?: number;
@@ -270,6 +272,8 @@ export interface Subscription {
   customerId?: string;
   customerName?: string;
   customerPhone?: string;
+  dealerBusinessName?: string;
+  dealerContactName?: string;
   deliveryAddress?: string;
   plan?: string;
   productId?: string;

@@ -705,6 +705,19 @@ export const apiAdmin = {
 export const apiDealer = {
   getProfile: () => request<{ dealer: DealerUser }>('/dealer/profile', { method: 'GET' }, 'dealer'),
 
+  reapply: (data: {
+    businessName: string;
+    contactName: string;
+    mobile: string;
+    businessAddress: string;
+    gstin?: string;
+  }) =>
+    request<{ message: string; dealer: DealerUser }>(
+      '/dealer/reapply',
+      { method: 'PUT', body: JSON.stringify(data) },
+      'dealer'
+    ),
+
   getProducts: () =>
     request<{
       products: Array<{

@@ -60,8 +60,16 @@ export function mapPrismaOrder(o: any): Order {
     orderType: (o.orderType || 'CUSTOMER') as any,
     orderedByUserId: o.orderedByUserId ?? o.customerId,
     customerId: o.customerId,
-    customerName: o.customer?.name ?? undefined,
-    customerPhone: o.customer?.phone ?? undefined,
+    customerName:
+      o.orderType === 'DEALER'
+        ? (o.customer?.dealerProfile?.businessName || o.customer?.name || undefined)
+        : (o.customer?.name ?? undefined),
+    customerPhone:
+      o.orderType === 'DEALER'
+        ? (o.customer?.dealerProfile?.mobile || o.customer?.phone || undefined)
+        : (o.customer?.phone ?? undefined),
+    dealerBusinessName: o.customer?.dealerProfile?.businessName ?? undefined,
+    dealerContactName: o.customer?.dealerProfile?.contactName ?? undefined,
     deliveryAddress: o.deliveryAddress,
     deliveryArea: o.deliveryArea,
     pincode: o.pincode,
@@ -117,7 +125,7 @@ export class PrismaOrderRepo implements IOrderRepo {
         items: true,
         timeline: { orderBy: { time: 'asc' } },
         payment: true,
-        customer: true,
+        customer: { include: { dealerProfile: true } },
         partner: true,
       },
     });
@@ -131,7 +139,7 @@ export class PrismaOrderRepo implements IOrderRepo {
         items: true,
         timeline: { orderBy: { time: 'asc' } },
         payment: true,
-        customer: true,
+        customer: { include: { dealerProfile: true } },
         partner: true,
       },
     });
@@ -145,7 +153,7 @@ export class PrismaOrderRepo implements IOrderRepo {
         items: true,
         timeline: { orderBy: { time: 'asc' } },
         payment: true,
-        customer: true,
+        customer: { include: { dealerProfile: true } },
         partner: true,
       },
     });
@@ -227,7 +235,7 @@ export class PrismaOrderRepo implements IOrderRepo {
         items: true,
         timeline: { orderBy: { time: 'asc' } },
         payment: true,
-        customer: true,
+        customer: { include: { dealerProfile: true } },
         partner: true,
       },
     });
@@ -288,7 +296,7 @@ export class PrismaOrderRepo implements IOrderRepo {
           items: true,
           timeline: { orderBy: { time: 'asc' } },
           payment: true,
-          customer: true,
+          customer: { include: { dealerProfile: true } },
           partner: true,
         },
       });
@@ -310,7 +318,7 @@ export class PrismaOrderRepo implements IOrderRepo {
           items: true,
           timeline: { orderBy: { time: 'asc' } },
           payment: true,
-          customer: true,
+          customer: { include: { dealerProfile: true } },
           partner: true,
         },
       });
@@ -347,6 +355,7 @@ export class PrismaOrderRepo implements IOrderRepo {
         { orderNumber: { contains: filters.search, mode: 'insensitive' } },
         { customer: { name: { contains: filters.search, mode: 'insensitive' } } },
         { customer: { phone: { contains: filters.search, mode: 'insensitive' } } },
+        { customer: { dealerProfile: { businessName: { contains: filters.search, mode: 'insensitive' } } } },
         { deliveryAddress: { contains: filters.search, mode: 'insensitive' } },
       ];
     }
@@ -357,7 +366,7 @@ export class PrismaOrderRepo implements IOrderRepo {
         items: true,
         timeline: { orderBy: { time: 'asc' } },
         payment: true,
-        customer: true,
+        customer: { include: { dealerProfile: true } },
         partner: true,
       },
       orderBy: { createdAt: 'desc' },
@@ -375,7 +384,7 @@ export class PrismaOrderRepo implements IOrderRepo {
         items: true,
         timeline: { orderBy: { time: 'asc' } },
         payment: true,
-        customer: true,
+        customer: { include: { dealerProfile: true } },
         partner: true,
       },
       orderBy: { createdAt: 'asc' }, // FIFO: oldest pending order first

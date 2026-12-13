@@ -30,7 +30,7 @@ export class AssignmentService {
           items: true,
           timeline: { orderBy: { time: 'asc' } },
           payment: true,
-          customer: true,
+          customer: { include: { dealerProfile: true } },
         },
       });
 
@@ -113,7 +113,7 @@ export class AssignmentService {
           items: true,
           timeline: { orderBy: { time: 'asc' } },
           payment: true,
-          customer: true,
+          customer: { include: { dealerProfile: true } },
           partner: true,
         },
       });

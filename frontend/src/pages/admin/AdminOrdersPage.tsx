@@ -223,7 +223,10 @@ export default function AdminOrdersPage({ onNotify }: AdminOrdersPageProps) {
                         <strong>{o.orderNumber || o.id}</strong>
                       </td>
                       <td>
-                        <div>{o.customerName || 'Customer'}</div>
+                        <div>{o.dealerBusinessName || o.customerName || 'Customer'}</div>
+                        {o.orderType === 'DEALER' && o.dealerContactName && (
+                          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>{o.dealerContactName}</div>
+                        )}
                         <span className={`order-type-badge ${o.orderType === 'DEALER' ? 'dealer' : 'customer'}`}>
                           {o.orderType === 'DEALER' ? 'Dealer' : 'Customer'}
                         </span>
@@ -267,7 +270,8 @@ export default function AdminOrdersPage({ onNotify }: AdminOrdersPageProps) {
                     </span>
                   </div>
                   <p style={{ margin: '0 0 6px', fontSize: '0.88rem' }}>
-                    {o.customerName} • <strong>₹{total}</strong>
+                    {o.dealerBusinessName || o.customerName}
+                    {o.orderType === 'DEALER' && o.dealerContactName ? ` (${o.dealerContactName})` : ''} • <strong>₹{total}</strong>
                   </p>
                   <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                     {(o.items || []).map((i) => `${i.quantity}× ${i.productName}`).join(', ')} •{' '}
@@ -332,7 +336,8 @@ export default function AdminOrdersPage({ onNotify }: AdminOrdersPageProps) {
                   {selectedOrder.orderType === 'DEALER' ? 'Dealer' : 'Customer'} & Address
                 </span>
                 <p>
-                  <strong>{selectedOrder.customerName}</strong>{' '}
+                  <strong>{selectedOrder.dealerBusinessName || selectedOrder.customerName}</strong>{' '}
+                  {selectedOrder.orderType === 'DEALER' && selectedOrder.dealerContactName ? `(${selectedOrder.dealerContactName}) ` : ''}
                   {selectedOrder.customerPhone && (
                     <a href={`tel:${selectedOrder.customerPhone}`} className="inline-tel-link">
                       <Phone size={12} /> {selectedOrder.customerPhone}

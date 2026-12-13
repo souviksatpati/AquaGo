@@ -1,8 +1,8 @@
 import type { Response } from 'express';
 import { z } from 'zod';
 import { prisma } from '../repositories/prisma/client.js';
+import { userRepo, billRepo } from '../repositories/index.js';
 import { orderService } from '../services/orderService.js';
-import { billRepo } from '../repositories/index.js';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import type { DealerUser } from '../types/index.js';
 import { ForbiddenError } from '../utils/errors.js';
@@ -130,6 +130,35 @@ export class DealerController {
       res.json({ bills });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
+    }
+  }
+
+  async reapply(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const schema = z.object({
+        businessName: z.string().min(2, 'Business name is required'),
+        contactName: z.string().min(2, 'Contact name is required'),
+        mobile: z.string().min(10, 'Valid mobile number is required'),
+        businessAddress: z.string().min(4, 'Business address is required'),
+        gstin: z.string().optional(),
+      });
+      const data = schema.parse(req.body);
+      const updated = await userRepo.update(req.user!.id, {
+        name: data.contactName.trim(),
+        phone: data.mobile.trim(),
+        businessName: data.businessName.trim(),
+        contactName: data.contactName.trim(),
+        mobile: data.mobile.trim(),
+        businessAddress: data.businessAddress.trim(),
+        gstin: data.gstin?.trim() || null,
+        status: 'PENDING',
+        rejectionReason: null,
+      } as any);
+      if (!updated) throw new ForbiddenError('Dealer account not found.');
+      const { passwordHash, ...safe } = updated as any;
+      res.json({ message: 'Application updated and resubmitted for approval', dealer: safe });
+    } catch (err: any) {
+      res.status(err.statusCode || 400).json({ error: err.message || 'Could not re-apply' });
     }
   }
 }
