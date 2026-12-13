@@ -17,6 +17,7 @@ import './styles/base.css';
 import './App.css';
 import './styles/prompt2.css';
 import './styles/ocean-waves.css';
+import './styles/landing.css';
 
 // ─── LAZY LOADED ROUTE CHUNKS ───
 // Public & Landing

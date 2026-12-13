@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { useTheme } from '../../hooks/useTheme';
-import { isGoogleAuthEnabled, getGoogleOAuthStartUrl } from '../../auth/googleAuth';
+import { isGoogleAuthEnabled, getGoogleOAuthStartUrl, GoogleLogo } from '../../auth/googleAuth';
 import SwipeToLogin from '../../components/auth/SwipeToLogin';
 import { evaluatePasswordStrength } from '../../components/auth/WaterAuthShell';
 import { Button } from '../../components/ui';
@@ -731,21 +731,21 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                 {/* Google Button: Customer tab only */}
                 {role === 'customer' && (
                   <div className="unified-google-wrap">
-                    {isGoogleAuthEnabled ? (
-                      <Button
-                        variant="secondary"
-                        fullWidth
-                        onClick={() => {
+                    <Button
+                      variant="secondary"
+                      fullWidth
+                      className="google-oauth-btn"
+                      leftIcon={<GoogleLogo />}
+                      onClick={() => {
+                        if (isGoogleAuthEnabled) {
                           window.location.href = getGoogleOAuthStartUrl('customer');
-                        }}
-                      >
-                        Continue with Google
-                      </Button>
-                    ) : (
-                      <Button variant="secondary" fullWidth disabled>
-                        Google sign-in coming soon
-                      </Button>
-                    )}
+                        } else {
+                          onNotify?.('Google sign-in is coming soon', 'info');
+                        }
+                      }}
+                    >
+                      {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
+                    </Button>
                   </div>
                 )}
               </>

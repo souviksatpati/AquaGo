@@ -309,7 +309,7 @@ export default function AdminStockPage({ onNotify }: AdminStockPageProps) {
                     <tr key={m.id}>
                       <td>{prodName}</td>
                       <td>
-                        <strong style={{ color: delta >= 0 ? '#059669' : '#dc2626' }}>
+                        <strong style={{ color: delta >= 0 ? 'var(--success)' : 'var(--danger)' }}>
                           {delta >= 0 ? `+${delta}` : delta}
                         </strong>
                       </td>

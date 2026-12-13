@@ -1146,8 +1146,8 @@ a.water-primary-btn,
 }
 
 .date-preset-btn.active {
-  background: var(--primary);
-  border-color: var(--primary);
+  background: var(--grad-primary);
+  border-color: transparent;
   color: #ffffff;
 }
 
@@ -1205,8 +1205,9 @@ a.water-primary-btn,
   min-height: 44px;
   padding: 0.45rem 0.9rem;
   border-radius: 10px;
-  border: 1px solid var(--primary);
-  background: var(--primary);
+  border: 1px solid transparent;
+  background: var(--grad-primary);
+  color: #ffffff;
   color: #ffffff;
   font-weight: 700;
   font-size: 0.85rem;
@@ -1746,4 +1747,85 @@ a.water-primary-btn,
   .admin-kpi-card {
     padding: 0.85rem 0.75rem !important;
   }
+}
+
+/* ─── GOOGLE OAUTH BUTTON ─── */
+.google-oauth-btn {
+  min-height: 50px !important;
+  gap: 12px !important;
+  background: #ffffff !important;
+  color: #1f2937 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+  font-weight: 600 !important;
+}
+
+.google-oauth-btn:hover:not(:disabled) {
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+  color: #0f172a !important;
+}
+
+[data-theme="dark"] .google-oauth-btn {
+  background: #182640 !important;
+  color: #f1f5f9 !important;
+  border-color: #334155 !important;
+}
+
+[data-theme="dark"] .google-oauth-btn:hover:not(:disabled) {
+  background: #1e293b !important;
+  border-color: #475569 !important;
+}
+
+/* High-contrast Owner tag in both themes */
+.admin-tag {
+  background: #b91c1c !important;
+  color: #ffffff !important;
+}
+
+/* High-contrast status & stock pills in dark mode */
+[data-theme="dark"] .order-status-pill.status-delivered,
+[data-theme="dark"] .stock-pill.ok {
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .order-status-pill.status-cancelled,
+[data-theme="dark"] .stock-pill.out {
+  color: #fca5a5 !important;
+}
+[data-theme="dark"] .order-status-pill.status-pending_assignment,
+[data-theme="dark"] .stock-pill.low {
+  color: #fde68a !important;
+}
+[data-theme="dark"] .order-type-badge.customer {
+  color: #7dd3fc !important;
+}
+[data-theme="dark"] .order-type-badge.dealer {
+  color: #c4b5fd !important;
+}
+[data-theme="dark"] .text-danger,
+[data-theme="dark"] .neg-change,
+[data-theme="dark"] .change-neg {
+  color: #fca5a5 !important;
+}
+[data-theme="dark"] .text-success,
+[data-theme="dark"] .pos-change,
+[data-theme="dark"] .change-pos {
+  color: #6ee7b7 !important;
+}
+.prod-size-badge {
+  background: #0369a1 !important;
+  color: #ffffff !important;
+}
+[data-theme="dark"] .inline-tel-link {
+  color: #7dd3fc !important;
+}
+[data-theme="dark"] .order-status-pill.status-approved,
+[data-theme="dark"] .avail-pill.online {
+  color: #6ee7b7 !important;
+}
+[data-theme="dark"] .avail-pill.offline {
+  color: #cbd5e1 !important;
+}
+[data-theme="dark"] .zone-chip {
+  color: #7dd3fc !important;
 }

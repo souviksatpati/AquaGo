@@ -5,10 +5,10 @@
 
 :root {
   /* ─── BRAND & WATER PALETTE ─── */
-  --primary: #0284c7;
-  --primary-dark: #0369a1;
-  --primary-light: #38bdf8;
-  --primary-strong: #075985;
+  --primary: #0369a1;
+  --primary-dark: #075985;
+  --primary-light: #0ea5e9;
+  --primary-strong: #0c4a6e;
   --cyan: #00c8ff;
   --cyan-dark: #009ec9;
   --accent: #00d4aa;
@@ -34,11 +34,11 @@
   --warning-bg: #fffbeb;
   --danger: #dc2626;
   --danger-bg: #fef2f2;
-  --info: #0284c7;
+  --info: #0369a1;
   --info-bg: #e0f2fe;
 
   /* ─── GRADIENTS ─── */
-  --grad-primary: linear-gradient(135deg, #0284c7 0%, #0ea5e9 55%, #00c8ff 100%);
+  --grad-primary: linear-gradient(135deg, #075985 0%, #0369a1 60%, #0274b3 100%);
   --grad-hero: linear-gradient(155deg, #042f5c 0%, #0369a1 52%, #0284c7 100%);
   --grad-surface: linear-gradient(180deg, #ffffff 0%, #f8fbff 100%);
 
@@ -103,7 +103,7 @@
   --info: #38bdf8;
   --info-bg: rgba(56, 189, 248, 0.15);
 
-  --grad-primary: linear-gradient(135deg, #0284c7 0%, #0ea5e9 60%, #38bdf8 100%);
+  --grad-primary: linear-gradient(135deg, #075985 0%, #0369a1 60%, #026aa7 100%);
   --grad-hero: linear-gradient(155deg, #041326 0%, #08274a 55%, #0b3b6e 100%);
   --grad-surface: linear-gradient(180deg, #111c30 0%, #0d1729 100%);
 

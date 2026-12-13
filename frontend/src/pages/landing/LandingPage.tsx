@@ -1,18 +1,20 @@
-// ═══════════════════════════════════════════════════════════════
-//  AquaGo – Clean High-Converting Landing Page
-// ═══════════════════════════════════════════════════════════════
-
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ShoppingBag,
+  ShieldCheck,
+  Zap,
+  Award,
+  FlaskConical,
+  Clock,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { SERVICE_PRODUCTS, APP_CONFIG } from '../../config';
 import { apiCustomer } from '../../services/api';
 import HeroWaveSection from '../../components/landing/HeroWaveSection';
-import OceanWaves from '../../components/OceanWaves';
-import { Button } from '../../components/ui';
+import { Button, Badge } from '../../components/ui';
 
 interface LandingPageProps {
   onNotify?: (msg: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
@@ -22,7 +24,6 @@ export default function LandingPage({ onNotify: _onNotify }: LandingPageProps = 
   const { isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
 
-  // FAQ accordion state
   const [activeFaq, setActiveFaq] = useState<number | null>(0);
   const [liveProducts, setLiveProducts] = useState<any[] | null>(null);
   const [businessHours, setBusinessHours] = useState(APP_CONFIG.workingHours);
@@ -36,9 +37,7 @@ export default function LandingPage({ onNotify: _onNotify }: LandingPageProps = 
           setLiveProducts(res.products);
         }
       })
-      .catch(() => {
-        setLiveProducts(null);
-      });
+      .catch(() => setLiveProducts(null));
 
     apiCustomer
       .getSettings()
@@ -47,76 +46,9 @@ export default function LandingPage({ onNotify: _onNotify }: LandingPageProps = 
         if (s?.businessHoursText) setBusinessHours(s.businessHoursText);
         if (Array.isArray(s?.deliveryZones)) setDeliveryZones(s.deliveryZones);
       })
-      .catch(() => { });
+      .catch(() => {});
   }, []);
 
-  // Animated stat counter state
-  const [countersVisible, setCountersVisible] = useState(false);
-  const [countHomes, setCountHomes] = useState(0);
-  const [countYears, setCountYears] = useState(0);
-  const [countOntime, setCountOntime] = useState(0);
-
-  // Scroll reveal observer
-  const sectionRefs = useRef<(HTMLElement | null)[]>([]);
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('revealed');
-            if (entry.target.id === 'about') {
-              setCountersVisible(true);
-            }
-          }
-        });
-      },
-      { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
-    );
-
-    sectionRefs.current.forEach((el) => {
-      if (el) observer.observe(el);
-    });
-
-    return () => observer.disconnect();
-  }, []);
-
-  const addSectionRef = (el: HTMLElement | null) => {
-    if (el && !sectionRefs.current.includes(el)) {
-      sectionRefs.current.push(el);
-    }
-  };
-
-  // Animate stat counters when About section enters view
-  useEffect(() => {
-    if (!countersVisible) return;
-
-    let start = 0;
-    const duration = 1500;
-    const stepTime = 25;
-    const totalSteps = duration / stepTime;
-
-    const timer = setInterval(() => {
-      start++;
-      const progress = start / totalSteps;
-      const ease = 1 - Math.pow(1 - progress, 3);
-
-      setCountHomes(Math.round(ease * 50));
-      setCountYears(Math.round(ease * 7));
-      setCountOntime(Math.round(ease * 99));
-
-      if (start >= totalSteps) {
-        setCountHomes(50);
-        setCountYears(7);
-        setCountOntime(99);
-        clearInterval(timer);
-      }
-    }, stepTime);
-
-    return () => clearInterval(timer);
-  }, [countersVisible]);
-
-  // Auth-aware action router for service card orders
   const handleOrderProduct = () => {
     if (!isAuthenticated) {
       navigate('/login');
@@ -131,219 +63,172 @@ export default function LandingPage({ onNotify: _onNotify }: LandingPageProps = 
     }
   };
 
-  // 5 Short FAQs (zero mention of subscriptions)
   const faqs = [
     {
-      q: 'What are your operational delivery hours?',
-      a: 'We deliver all 7 days from 6:00 AM to 10:00 PM, including holidays. Express delivery arrives within 2 hours.',
+      q: 'What are your delivery hours?',
+      a: 'We deliver 7 days a week from 6:00 AM to 10:00 PM, usually within 2 hours.',
     },
     {
-      q: 'Which locations and areas are covered?',
-      a: 'We provide complete doorstep delivery across Sarenga, Bankura, and neighboring areas within a 15km radius.',
+      q: 'Which areas are covered?',
+      a: 'Doorstep delivery across Sarenga, Bankura, and nearby zones within 15 km.',
     },
     {
       q: 'What payment modes are supported?',
-      a: 'We accept UPI (GPay, PhonePe, Paytm), credit/debit cards, net banking, and Cash on Delivery at your doorstep.',
+      a: 'Cash on Delivery (COD) is active now; UPI and online payments are coming soon.',
     },
     {
-      q: 'How is the water purified and tested?',
-      a: 'Our water undergoes certified 10-stage RO+UV purification with essential mineral retention, tested daily for 100% safety.',
+      q: 'How is the water purified?',
+      a: '10-stage RO+UV purification with balanced minerals, tested daily for safety.',
     },
     {
-      q: 'Is there a security deposit for jars?',
-      a: 'Jar security deposits are fully refundable upon returning jars in good condition with zero hidden deductions.',
+      q: 'Is there a jar deposit?',
+      a: 'Jar deposits are 100% refundable upon returning jars in good condition.',
     },
   ];
 
+  const productList = (
+    liveProducts !== null
+      ? liveProducts.map((p) => ({
+          id: p.id,
+          name: p.name,
+          size: p.size || '20L',
+          icon: '💧',
+          imageUrl: p.imageUrl,
+        }))
+      : SERVICE_PRODUCTS.map((p) => ({
+          id: p.id,
+          name: p.name,
+          size: p.unit || '20L',
+          icon: p.icon,
+          imageUrl: undefined,
+        }))
+  );
+
   return (
     <div className="landing-page-flow">
-      {/* ─── A. HERO AREA: ANIMATED WATER WAVES & DYNAMIC HERO (Matches Water Delivery Solutions) ─── */}
+      {/* A. HERO WITH OCEAN WAVES (flows seamlessly into About via --section-bg) */}
       <HeroWaveSection />
 
-      {/* ─── C.1 ABOUT SECTION: PURE HEALTH IN EVERY DROP (With Wave Dividers) ─── */}
-      <section className="about-redesign-section" id="about" ref={addSectionRef}>
-        <div className="section-wave-top" aria-hidden="true">
-          <OceanWaves variant="section" />
-        </div>
-
-        <div className="container about-container">
-          <div className="about-split-grid">
-            {/* Left Column: Visual Artwork Graphic Panel */}
-            <div className="about-visual-panel">
-              <div className="about-art-frame">
-                <div className="about-mesh-bg" />
-                <div className="about-water-ripples">
-                  <div className="ripple r-1" />
-                  <div className="ripple r-2" />
-                  <div className="ripple r-3" />
-                </div>
-                <div className="about-hero-drop">
-                  <span className="drop-emoji">💧</span>
-                  <div className="drop-shine" />
-                </div>
-                {/* Floating Parallax Droplets */}
-                <div className="floating-droplet fd-1">💧</div>
-                <div className="floating-droplet fd-2">✨</div>
-                <div className="floating-droplet fd-3">🌊</div>
-                <div className="about-quality-badge glass">
-                  <span className="badge-shield">🛡️</span>
-                  <div>
-                    <strong>10-Stage RO+UV</strong>
-                    <span>Pure Mineral Balanced</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Copy & Animated Stat Cards */}
-            <div className="about-copy-panel">
-              <span className="section-eyebrow">Who We Are</span>
-              <h2 className="about-title">Pure Health in Every Drop</h2>
-              <p className="about-lead-paragraph">
-                Sarenga&apos;s premier certified drinking water service, delivering 10-stage
-                RO+UV purified mineral water directly to your home and office with zero hassle.
-              </p>
-
-              {/* 3 Glass Stat Cards with Animated Counters */}
-              <div className="about-stats-grid" id="why-us">
-                <div className="stat-card glass">
-                  <span className="stat-icon">🏠</span>
-                  <div className="stat-number">
-                    {countHomes}K<span>+</span>
-                  </div>
-                  <span className="stat-label">Homes Trusted</span>
-                </div>
-
-                <div className="stat-card glass">
-                  <span className="stat-icon">🏆</span>
-                  <div className="stat-number">
-                    {countYears}<span>+</span>
-                  </div>
-                  <span className="stat-label">Years of Service</span>
-                </div>
-
-                <div className="stat-card glass">
-                  <span className="stat-icon">⚡</span>
-                  <div className="stat-number">
-                    {countOntime}<span>%</span>
-                  </div>
-                  <span className="stat-label">On-Time Drops</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Wave-Shaped Divider */}
-        <div className="section-wave-bottom" aria-hidden="true">
-          <OceanWaves variant="section" />
-        </div>
-      </section>
-
-      {/* ─── C.2 SERVICES: 20L JAR & COLD WATER JAR CARDS ONLY ─── */}
-      <section className="services-clean-section" id="services" ref={addSectionRef}>
-        <div className="container">
-          <div className="section-header text-center">
-            <div className="services-badge-row">
-              <span className="badge-pill">Our Products</span>
-              <span className="hours-pill-badge">⏰ {businessHours}</span>
-            </div>
-            <h2>Fresh Water On Demand</h2>
-            <p className="section-subtitle">
-              Pure mineral water delivered in certified hygienic jars.
-              {deliveryZones.length > 0 ? ` Serviceable zones: ${deliveryZones.join(', ')}.` : ''}
+      {/* B. COMPACT ABOUT */}
+      <section className="compact-section compact-section--about" id="about">
+        <div className="compact-inner">
+          <div className="compact-head">
+            <h2>Pure Health in Every Drop</h2>
+            <p>
+              Sarenga &amp; Bankura&apos;s 10-stage RO+UV water service, delivering sealed,
+              lab-tested mineral water jars to your doorstep within 2 hours.
             </p>
           </div>
 
-          <div className="services-two-cards-grid">
-            {(liveProducts !== null
-              ? liveProducts.map((p) => ({
-                id: p.id,
-                name: p.name,
-                badge: p.size || 'Pure Water',
-                unit: p.size || 'Jar',
-                icon: '💧',
-                imageUrl: p.imageUrl,
-                description: p.description || '10-stage RO+UV purified drinking water.',
-              }))
-              : SERVICE_PRODUCTS.map((p) => ({
-                id: p.id,
-                name: p.name,
-                badge: p.badge,
-                unit: p.unit,
-                icon: p.icon,
-                imageUrl: undefined,
-                description: p.description,
-              }))
-            ).map((prod) => (
-              <div key={prod.id} className="service-product-card glass">
-                <div className="product-card-badge-row">
-                  <span className="product-badge">{prod.badge}</span>
-                  <span className="product-size-tag">{prod.unit}</span>
-                </div>
+          <div className="about-stat-chips">
+            <div className="about-stat-chip">
+              <strong>50K+</strong>
+              <span>Homes</span>
+            </div>
+            <div className="about-stat-chip">
+              <strong>7+</strong>
+              <span>Years</span>
+            </div>
+            <div className="about-stat-chip">
+              <strong>99%</strong>
+              <span>On-Time</span>
+            </div>
+          </div>
+        </div>
+      </section>
 
-                <div className="product-visual-circle">
+      {/* C. COMPACT WHY US (2x2 on phones) */}
+      <section className="compact-section compact-section--why" id="why-us">
+        <div className="compact-inner">
+          <div className="compact-head">
+            <h2>Why AquaGo</h2>
+          </div>
+
+          <div className="why-us-grid-2x2">
+            <div className="why-us-mini-card">
+              <span className="why-us-mini-icon"><ShieldCheck size={18} /></span>
+              <span>10-Stage RO+UV</span>
+            </div>
+            <div className="why-us-mini-card">
+              <span className="why-us-mini-icon"><Zap size={18} /></span>
+              <span>2-Hour Express Drop</span>
+            </div>
+            <div className="why-us-mini-card">
+              <span className="why-us-mini-icon"><Award size={18} /></span>
+              <span>Tamper-Sealed Jars</span>
+            </div>
+            <div className="why-us-mini-card">
+              <span className="why-us-mini-icon"><FlaskConical size={18} /></span>
+              <span>Lab-Tested Daily</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* D. COMPACT PRODUCTS (Horizontal scroll-snap on phones, no prices) */}
+      <section className="compact-section compact-section--products" id="services">
+        <div className="compact-inner">
+          <div className="compact-head">
+            <h2>Our Products</h2>
+            <p>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                <Clock size={14} /> {businessHours}
+              </span>
+              {deliveryZones.length > 0 ? ` • ${deliveryZones.join(', ')}` : ''}
+            </p>
+          </div>
+
+          <div className="products-scroll-row">
+            {productList.map((prod) => (
+              <article key={prod.id} className="product-compact-card">
+                <div className="product-compact-media">
                   {prod.imageUrl ? (
-                    <img
-                      src={prod.imageUrl}
-                      alt={prod.name}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }}
-                    />
+                    <img src={prod.imageUrl} alt={prod.name} loading="lazy" />
                   ) : (
-                    <span className="product-emoji">{prod.icon}</span>
+                    <span>{prod.icon}</span>
                   )}
                 </div>
 
-                <h3 className="product-title">{prod.name}</h3>
-                <p className="product-desc">{prod.description}</p>
+                <h3 className="product-compact-name">{prod.name}</h3>
+                <Badge variant="info">{prod.size}</Badge>
 
                 <Button
                   variant="primary"
-                  className="btn-product-order"
-                  onClick={handleOrderProduct}
-                  aria-label={`Order ${prod.name}`}
-                  leftIcon={<ShoppingBag size={17} />}
+                  size="sm"
                   fullWidth
+                  leftIcon={<ShoppingBag size={15} />}
+                  onClick={handleOrderProduct}
                 >
-                  Order Now
+                  Order
                 </Button>
-              </div>
+              </article>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ─── C.4 FAQS: 5 QUESTIONS (ZERO SUB MENTIONS) ─── */}
-      <section className="faqs-clean-section" id="faqs" ref={addSectionRef}>
-        <div className="container">
-          <div className="section-header text-center">
-            <span className="badge-pill">FAQs</span>
+      {/* E. COMPACT FAQS */}
+      <section className="compact-section compact-section--faqs" id="faqs">
+        <div className="compact-inner">
+          <div className="compact-head">
             <h2>Common Questions</h2>
-            <p className="section-subtitle">
-              Everything you need to know about AquaGo pure water delivery.
-            </p>
           </div>
 
-          <div className="faqs-accordion-wrapper compact-faqs">
+          <div className="faqs-compact-list">
             {faqs.map((faq, index) => {
               const isOpen = activeFaq === index;
               return (
-                <div key={faq.q} className={`faq-item glass ${isOpen ? 'open' : ''}`}>
+                <div key={faq.q} className="faq-compact-item">
                   <Button
                     variant="ghost"
-                    className="faq-question-btn"
+                    className="faq-compact-btn"
                     onClick={() => setActiveFaq(isOpen ? null : index)}
                     aria-expanded={isOpen}
-                    fullWidth
+                    rightIcon={isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
                   >
-                    <span>{faq.q}</span>
-                    <span className="faq-arrow">{isOpen ? '−' : '+'}</span>
+                    {faq.q}
                   </Button>
-                  {isOpen && (
-                    <div className="faq-answer">
-                      <p>{faq.a}</p>
-                    </div>
-                  )}
+                  {isOpen && <p className="faq-compact-answer">{faq.a}</p>}
                 </div>
               );
             })}

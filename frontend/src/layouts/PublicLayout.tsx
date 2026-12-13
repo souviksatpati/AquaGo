@@ -404,22 +404,22 @@ export default function PublicLayout() {
               <ul className="footer-nav-list">
                 <li>
                   <Button variant="ghost" size="sm" className="footer-text-link" onClick={() => scrollToSection('about')}>
-                    About AquaGo
+                    About
                   </Button>
                 </li>
                 <li>
                   <Button variant="ghost" size="sm" className="footer-text-link" onClick={() => scrollToSection('services')}>
-                    Pure Water Services
+                    Services
                   </Button>
                 </li>
                 <li>
                   <Button variant="ghost" size="sm" className="footer-text-link" onClick={() => scrollToSection('faqs')}>
-                    Frequently Asked Questions
+                    FAQs
                   </Button>
                 </li>
                 <li>
                   <Link to="/login" className="footer-text-link">
-                    Account Login & Registration
+                    Login
                   </Link>
                 </li>
               </ul>
@@ -427,7 +427,7 @@ export default function PublicLayout() {
 
             {/* Column 3: Contact Block (Email shown ONLY if owner filled it in) */}
             <div className="footer-col footer-col-contact">
-              <h4 className="footer-heading">Fast Contact & Support</h4>
+              <h4 className="footer-heading">Contact & Support</h4>
               <div className="footer-contact-items">
                 <a href={`tel:${siteInfo.phone}`} className="footer-contact-row">
                   <span className="contact-icon-pill">
