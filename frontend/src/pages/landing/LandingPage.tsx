@@ -11,6 +11,7 @@ import { useAuth } from '../../context/AuthContext';
 import { SERVICE_PRODUCTS, APP_CONFIG } from '../../config';
 import { apiCustomer } from '../../services/api';
 import HeroWaveSection from '../../components/landing/HeroWaveSection';
+import { Button } from '../../components/ui';
 
 interface LandingPageProps {
   onNotify?: (msg: string, type?: 'success' | 'error' | 'info' | 'warning') => void;
@@ -117,11 +118,13 @@ export default function LandingPage({ onNotify: _onNotify }: LandingPageProps = 
   // Auth-aware action router for service card orders
   const handleOrderProduct = () => {
     if (!isAuthenticated) {
-      navigate('/login/customer');
+      navigate('/login');
     } else if (user?.role === 'admin') {
       navigate('/admin');
     } else if (user?.role === 'partner') {
       navigate('/partner');
+    } else if (user?.role === 'dealer') {
+      navigate('/dealer');
     } else {
       navigate('/portal');
     }
@@ -262,18 +265,25 @@ export default function LandingPage({ onNotify: _onNotify }: LandingPageProps = 
                 id: p.id,
                 name: p.name,
                 badge: p.size || 'Pure Water',
-                price: p.pricePaise ? p.pricePaise / 100 : p.price || 0,
                 unit: p.size || 'Jar',
                 icon: '💧',
                 imageUrl: p.imageUrl,
                 description: p.description || '10-stage RO+UV purified drinking water.',
               }))
-              : SERVICE_PRODUCTS.map((p) => ({ ...p, imageUrl: undefined }))
+              : SERVICE_PRODUCTS.map((p) => ({
+                id: p.id,
+                name: p.name,
+                badge: p.badge,
+                unit: p.unit,
+                icon: p.icon,
+                imageUrl: undefined,
+                description: p.description,
+              }))
             ).map((prod) => (
               <div key={prod.id} className="service-product-card glass">
                 <div className="product-card-badge-row">
                   <span className="product-badge">{prod.badge}</span>
-                  <span className="product-price-tag">₹{prod.price} / {prod.unit}</span>
+                  <span className="product-size-tag">{prod.unit}</span>
                 </div>
 
                 <div className="product-visual-circle">
@@ -291,15 +301,16 @@ export default function LandingPage({ onNotify: _onNotify }: LandingPageProps = 
                 <h3 className="product-title">{prod.name}</h3>
                 <p className="product-desc">{prod.description}</p>
 
-                <button
-                  type="button"
+                <Button
+                  variant="primary"
                   className="btn-product-order"
                   onClick={handleOrderProduct}
                   aria-label={`Order ${prod.name}`}
+                  leftIcon={<ShoppingBag size={17} />}
+                  fullWidth
                 >
-                  <ShoppingBag size={17} />
-                  <span>Order Now</span>
-                </button>
+                  Order Now
+                </Button>
               </div>
             ))}
           </div>
@@ -322,15 +333,16 @@ export default function LandingPage({ onNotify: _onNotify }: LandingPageProps = 
               const isOpen = activeFaq === index;
               return (
                 <div key={faq.q} className={`faq-item glass ${isOpen ? 'open' : ''}`}>
-                  <button
-                    type="button"
+                  <Button
+                    variant="ghost"
                     className="faq-question-btn"
                     onClick={() => setActiveFaq(isOpen ? null : index)}
                     aria-expanded={isOpen}
+                    fullWidth
                   >
                     <span>{faq.q}</span>
                     <span className="faq-arrow">{isOpen ? '−' : '+'}</span>
-                  </button>
+                  </Button>
                   {isOpen && (
                     <div className="faq-answer">
                       <p>{faq.a}</p>

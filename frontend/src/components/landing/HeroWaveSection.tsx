@@ -2,21 +2,17 @@
 //  AquaGo – Hero Section with Continuous Animated Water Waves
 // ═══════════════════════════════════════════════════════════════
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
-  Droplets,
   ShieldCheck,
   Zap,
   Star,
-  Truck,
-  CheckCircle2,
-  Clock,
-  MapPin,
   Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { Button } from '../ui';
 
 const TYPED_MESSAGES = [
   '10-Stage RO+UV Certified Pure Water',
@@ -58,21 +54,15 @@ export default function HeroWaveSection() {
 
   const handlePrimaryCTA = () => {
     if (!isAuthenticated) {
-      navigate('/login/customer');
+      navigate('/login');
     } else if (user?.role === 'admin') {
       navigate('/admin');
     } else if (user?.role === 'partner') {
       navigate('/partner');
+    } else if (user?.role === 'dealer') {
+      navigate('/dealer');
     } else {
       navigate('/portal');
-    }
-  };
-
-  const handleScrollToServices = (e: React.MouseEvent) => {
-    e.preventDefault();
-    const target = document.getElementById('services');
-    if (target) {
-      target.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
@@ -119,124 +109,34 @@ export default function HeroWaveSection() {
               and office within 2 hours. Clean 20L jars, cold water cans, and easy online ordering.
             </p>
 
-            {/* Call to Action Buttons */}
+            {/* Call to Action Button */}
             <div className="hero-ocean-actions">
-              <button
-                type="button"
+              <Button
+                variant="primary"
+                size="lg"
                 onClick={handlePrimaryCTA}
                 className="hero-btn-primary"
                 id="hero-order-water-btn"
                 aria-label="Order Water Now"
+                rightIcon={<ArrowRight size={18} className="btn-arrow-icon" />}
               >
-                <span>{isAuthenticated ? 'Go to Dashboard' : 'Order Water Now'}</span>
-                <ArrowRight size={18} className="btn-arrow-icon" />
-              </button>
-
-              <button
-                type="button"
-                onClick={handleScrollToServices}
-                className="hero-btn-secondary"
-                aria-label="View Products and Pricing"
-              >
-                <Droplets size={18} className="btn-drop-icon" />
-                <span>View Products & Pricing</span>
-              </button>
+                {isAuthenticated ? 'Go to Dashboard' : 'Order Water Now'}
+              </Button>
             </div>
 
             {/* Trust Highlights Row */}
             <div className="hero-trust-highlights">
               <div className="trust-highlight-item">
-                <Zap size={16} className="trust-icon text-amber-400" />
+                <Zap size={16} className="trust-icon" color="#fde047" />
                 <span>2-Hour Express Delivery</span>
               </div>
               <div className="trust-highlight-item">
-                <ShieldCheck size={16} className="trust-icon text-emerald-400" />
+                <ShieldCheck size={16} className="trust-icon" color="#6ee7b7" />
                 <span>10-Stage RO+UV Certified</span>
               </div>
               <div className="trust-highlight-item">
-                <Star size={16} className="trust-icon text-yellow-400" />
+                <Star size={16} className="trust-icon" color="#7dd3fc" />
                 <span>50K+ Happy Homes</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Animated 3D Water Jar & Live Fulfillment Card */}
-          <div className="hero-ocean-visual">
-            <div className="ocean-card-wrapper">
-              {/* Central Premium Jar Graphic Frame */}
-              <div className="ocean-jar-card">
-                <div className="jar-badge-top">
-                  <span className="jar-badge-dot" />
-                  <span>100% Hygienic Tamper Seal</span>
-                </div>
-
-                {/* Illustrated Pure Water Can */}
-                <div className="jar-illustration-box">
-                  <div className="jar-aura-glow" />
-                  <div className="jar-canister">
-                    <div className="canister-neck" />
-                    <div className="canister-cap" />
-                    <div className="canister-body">
-                      <div className="canister-water">
-                        <div className="water-surface-wave" />
-                        <div className="water-bubble wb-1" />
-                        <div className="water-bubble wb-2" />
-                        <div className="water-bubble wb-3" />
-                      </div>
-                      <div className="canister-label">
-                        <div className="label-logo">💧 AquaGo</div>
-                        <div className="label-sub">20L PURE MINERAL</div>
-                        <div className="label-stars">★★★★★</div>
-                      </div>
-                      <div className="canister-highlight" />
-                    </div>
-                  </div>
-                </div>
-
-                {/* Mini Stat Badges */}
-                <div className="jar-stats-row">
-                  <div className="jar-mini-stat">
-                    <strong>TDS &lt; 50</strong>
-                    <span>Pure Minerals</span>
-                  </div>
-                  <div className="jar-mini-stat">
-                    <strong>pH 7.2</strong>
-                    <span>Balanced</span>
-                  </div>
-                  <div className="jar-mini-stat">
-                    <strong>₹60</strong>
-                    <span>Only per 20L</span>
-                  </div>
-                </div>
-              </div>
-
-              {/* Overlapping Floating Live Delivery Card */}
-              <div className="floating-order-tracker">
-                <div className="tracker-top-row">
-                  <div className="tracker-pulsing-badge">
-                    <span className="tracker-dot" />
-                    <strong>Live Dispatch</strong>
-                  </div>
-                  <span className="tracker-eta">
-                    <Clock size={12} />
-                    <span>ETA: 14 mins</span>
-                  </span>
-                </div>
-
-                <div className="tracker-body-row">
-                  <div className="tracker-van-circle">
-                    <Truck size={18} color="#0284c7" />
-                  </div>
-                  <div className="tracker-info">
-                    <span className="tracker-title">Out for Delivery</span>
-                    <span className="tracker-route">
-                      <MapPin size={11} /> Sarenga Central • 2x 20L Cans
-                    </span>
-                  </div>
-                  <div className="tracker-check">
-                    <CheckCircle2 size={16} color="#10b981" />
-                  </div>
-                </div>
               </div>
             </div>
           </div>
