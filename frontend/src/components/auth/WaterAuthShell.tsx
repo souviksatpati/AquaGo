@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Droplets, Sun, Moon, ArrowLeft } from 'lucide-react';
 import { useTheme } from '../../hooks/useTheme';
+import { Button } from '../ui';
 
 export type AuthRoleTheme = 'customer' | 'dealer' | 'partner' | 'admin';
 
@@ -20,8 +21,8 @@ export default function WaterAuthShell({
   badge,
   title,
   subtitle,
-  backTo = '/login',
-  backLabel = 'All portals',
+  backTo = '/',
+  backLabel = 'Home',
   children,
 }: WaterAuthShellProps) {
   const { theme, toggleTheme } = useTheme();
@@ -51,15 +52,16 @@ export default function WaterAuthShell({
           <span>{backLabel}</span>
         </Link>
 
-        <button
-          type="button"
+        <Button
+          variant="icon"
+          size="sm"
           className="theme-toggle"
           onClick={toggleTheme}
           aria-label="Toggle theme"
           title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
         >
           {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-        </button>
+        </Button>
       </header>
 
       {/* Main centered glass card */}

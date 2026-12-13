@@ -1,0 +1,790 @@
+import { useState, useEffect, type FormEvent } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import {
+  Droplets,
+  Sun,
+  Moon,
+  Home,
+  Mail,
+  Lock,
+  Eye,
+  EyeOff,
+  User as UserIcon,
+  Phone,
+  Building2,
+  MapPin,
+  FileText,
+  Truck,
+  ShieldCheck,
+  AlertCircle,
+  CheckCircle2,
+} from 'lucide-react';
+import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../hooks/useTheme';
+import { isGoogleAuthEnabled, getGoogleOAuthStartUrl } from '../../auth/googleAuth';
+import SwipeToLogin from '../../components/auth/SwipeToLogin';
+import { evaluatePasswordStrength } from '../../components/auth/WaterAuthShell';
+import { Button } from '../../components/ui';
+import type { NotificationType } from '../../types';
+
+export type UnifiedRole = 'customer' | 'dealer' | 'partner' | 'admin';
+type AuthMode = 'login' | 'signup';
+
+const LAST_ROLE_KEY = 'ago_last_login_role';
+
+const ROLE_META: Record<
+  UnifiedRole,
+  {
+    label: string;
+    heroTitle: string;
+    heroSubtitle: string;
+    portalPath: string;
+    supportsSignup: boolean;
+  }
+> = {
+  customer: {
+    label: 'Customer',
+    heroTitle: 'Customer Sign In',
+    heroSubtitle: 'Order fresh 20L jars & track doorstep delivery',
+    portalPath: '/portal',
+    supportsSignup: true,
+  },
+  dealer: {
+    label: 'Dealer',
+    heroTitle: 'Dealer Portal',
+    heroSubtitle: 'Wholesale bulk water ordering & billing',
+    portalPath: '/dealer',
+    supportsSignup: true,
+  },
+  partner: {
+    label: 'Delivery Partner',
+    heroTitle: 'Delivery Partner',
+    heroSubtitle: 'Manage assigned drops & daily earnings',
+    portalPath: '/partner',
+    supportsSignup: true,
+  },
+  admin: {
+    label: 'Owner',
+    heroTitle: 'Owner Console',
+    heroSubtitle: 'Operations, stock, dealers & fleet control',
+    portalPath: '/admin',
+    supportsSignup: false,
+  },
+};
+
+function parseRole(raw: string | null): UnifiedRole | null {
+  if (!raw) return null;
+  const val = raw.toLowerCase();
+  if (val === 'customer' || val === 'dealer' || val === 'partner' || val === 'admin') {
+    return val;
+  }
+  if (val === 'owner') return 'admin';
+  return null;
+}
+
+interface UnifiedLoginPageProps {
+  onNotify?: (msg: string, type?: NotificationType) => void;
+}
+
+export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
+  const {
+    customer,
+    customerToken,
+    dealer,
+    dealerToken,
+    partner,
+    partnerToken,
+    admin,
+    adminToken,
+    isLoading,
+    loginCustomer,
+    registerCustomer,
+    loginDealer,
+    registerDealer,
+    loginPartner,
+    registerPartner,
+    loginAdmin,
+  } = useAuth();
+
+  const initialRole = (): UnifiedRole => {
+    const fromUrl = parseRole(searchParams.get('role'));
+    if (fromUrl) return fromUrl;
+    try {
+      const saved = parseRole(localStorage.getItem(LAST_ROLE_KEY));
+      if (saved) return saved;
+    } catch {
+      // ignore storage errors
+    }
+    return 'customer';
+  };
+
+  const [role, setRole] = useState<UnifiedRole>(initialRole);
+  const [mode, setMode] = useState<AuthMode>(() =>
+    searchParams.get('mode') === 'signup' && initialRole() !== 'admin' ? 'signup' : 'login'
+  );
+
+  // Shared login state
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
+  const [rememberMe, setRememberMe] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+
+  // Signup fields (shared/role-specific)
+  const [name, setName] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [contactName, setContactName] = useState('');
+  const [mobile, setMobile] = useState('');
+  const [email, setEmail] = useState('');
+  const [address, setAddress] = useState('');
+  const [gstin, setGstin] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [errorTrigger, setErrorTrigger] = useState(0);
+  const [pendingApprovalInfo, setPendingApprovalInfo] = useState<{
+    role: 'dealer' | 'partner';
+    title: string;
+    message: string;
+  } | null>(null);
+
+  // Sync URL role changes (e.g., browser back/forward or redirect)
+  useEffect(() => {
+    const urlRole = parseRole(searchParams.get('role'));
+    if (urlRole && urlRole !== role) {
+      setRole(urlRole);
+      if (urlRole === 'admin') setMode('login');
+    }
+  }, [searchParams]);
+
+  // Redirect if active role already has a valid session
+  useEffect(() => {
+    if (isLoading) return;
+    if (role === 'customer' && customer && customerToken) {
+      navigate('/portal', { replace: true });
+    } else if (role === 'dealer' && dealer && dealerToken) {
+      navigate('/dealer', { replace: true });
+    } else if (role === 'partner' && partner && partnerToken) {
+      navigate('/partner', { replace: true });
+    } else if (role === 'admin' && admin && adminToken) {
+      navigate('/admin', { replace: true });
+    }
+  }, [isLoading, role, customer, customerToken, dealer, dealerToken, partner, partnerToken, admin, adminToken, navigate]);
+
+  const handleSelectRole = (nextRole: UnifiedRole) => {
+    if (nextRole === role) return;
+    setRole(nextRole);
+    try {
+      localStorage.setItem(LAST_ROLE_KEY, nextRole);
+    } catch {
+      // ignore
+    }
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('role', nextRole);
+    if (nextRole === 'admin') {
+      setMode('login');
+      nextParams.delete('mode');
+    }
+    setSearchParams(nextParams, { replace: true });
+    setErrorMsg('');
+    setPassword('');
+    setConfirmPassword('');
+    setPendingApprovalInfo(null);
+  };
+
+  const handleSwitchMode = (nextMode: AuthMode) => {
+    if (role === 'admin' && nextMode === 'signup') return;
+    setMode(nextMode);
+    setErrorMsg('');
+    setPendingApprovalInfo(null);
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.set('role', role);
+    if (nextMode === 'signup') nextParams.set('mode', 'signup');
+    else nextParams.delete('mode');
+    setSearchParams(nextParams, { replace: true });
+  };
+
+  const pwStrength = evaluatePasswordStrength(password);
+
+  const isLoginValid = identifier.trim().length >= 3 && password.length >= 1;
+  const isCustomerSignupValid =
+    name.trim().length >= 2 &&
+    mobile.trim().length >= 10 &&
+    email.trim().includes('@') &&
+    password.length >= 8 &&
+    password === confirmPassword;
+  const isDealerSignupValid =
+    businessName.trim().length >= 2 &&
+    contactName.trim().length >= 2 &&
+    mobile.trim().length >= 10 &&
+    email.trim().includes('@') &&
+    address.trim().length >= 4 &&
+    password.length >= 8;
+  const isPartnerSignupValid =
+    name.trim().length >= 2 &&
+    mobile.trim().length >= 10 &&
+    email.trim().includes('@') &&
+    address.trim().length >= 4 &&
+    password.length >= 8;
+
+  const isFormValid =
+    mode === 'login'
+      ? isLoginValid
+      : role === 'customer'
+      ? isCustomerSignupValid
+      : role === 'dealer'
+      ? isDealerSignupValid
+      : role === 'partner'
+      ? isPartnerSignupValid
+      : false;
+
+  const handleSubmit = async (e?: FormEvent) => {
+    if (e) e.preventDefault();
+    if (!isFormValid || loading) {
+      setErrorTrigger((n) => n + 1);
+      return;
+    }
+
+    setErrorMsg('');
+    setLoading(true);
+    try {
+      localStorage.setItem(LAST_ROLE_KEY, role);
+    } catch {
+      // ignore
+    }
+
+    try {
+      if (mode === 'login') {
+        if (role === 'customer') {
+          await loginCustomer(identifier.trim(), password, rememberMe);
+          onNotify?.('Welcome back!', 'success');
+          navigate('/portal');
+        } else if (role === 'dealer') {
+          await loginDealer(identifier.trim(), password, rememberMe);
+          onNotify?.('Signed in to Dealer Portal', 'success');
+          navigate('/dealer');
+        } else if (role === 'partner') {
+          await loginPartner(identifier.trim(), password, rememberMe);
+          onNotify?.('Signed in to Partner Portal', 'success');
+          navigate('/partner');
+        } else {
+          await loginAdmin(identifier.trim(), password, rememberMe);
+          onNotify?.('Welcome to Owner Console', 'success');
+          navigate('/admin');
+        }
+      } else {
+        if (role === 'customer') {
+          await registerCustomer({
+            name: name.trim(),
+            phone: mobile.trim(),
+            email: email.trim(),
+            password,
+          });
+          onNotify?.('Account created! Welcome to AquaGo.', 'success');
+          navigate('/portal');
+        } else if (role === 'dealer') {
+          await registerDealer({
+            businessName: businessName.trim(),
+            contactName: contactName.trim(),
+            mobile: mobile.trim(),
+            email: email.trim(),
+            businessAddress: address.trim(),
+            gstin: gstin.trim() || undefined,
+            password,
+          });
+          setPendingApprovalInfo({
+            role: 'dealer',
+            title: 'Waiting for owner approval',
+            message: `Thank you, ${businessName.trim()}! Your dealer registration has been submitted and is waiting for owner approval.`,
+          });
+          onNotify?.('Dealer application submitted for owner approval.', 'info');
+        } else if (role === 'partner') {
+          await registerPartner({
+            name: name.trim(),
+            phone: mobile.trim(),
+            email: email.trim(),
+            password,
+            homeAddress: address.trim(),
+            address: address.trim(),
+          });
+          setPendingApprovalInfo({
+            role: 'partner',
+            title: 'Waiting for approval',
+            message: `Thank you, ${name.trim()}! Your delivery partner application is waiting for owner approval.`,
+          });
+          onNotify?.('Partner application submitted for approval.', 'info');
+        }
+      }
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Authentication failed. Please check your details.');
+      setErrorTrigger((n) => n + 1);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const meta = ROLE_META[role];
+
+  return (
+    <div className={`water-auth-page unified-auth-page role-accent-${role}`}>
+      {/* Animated water background */}
+      <div className="water-auth-bg" aria-hidden="true">
+        <div className="water-ripple ripple-1" />
+        <div className="water-ripple ripple-2" />
+        <svg className="water-wave-svg" viewBox="0 0 1440 220" preserveAspectRatio="none">
+          <path
+            d="M0,128 C240,210 480,46 720,120 C960,194 1200,70 1440,128 L1440,220 L0,220 Z"
+            className="wave-fill-back"
+          />
+          <path
+            d="M0,156 C320,86 640,218 960,144 C1200,90 1340,150 1440,170 L1440,220 L0,220 Z"
+            className="wave-fill-front"
+          />
+        </svg>
+      </div>
+
+      {/* Compact Top Utility Bar */}
+      <header className="water-auth-topbar unified-topbar">
+        <Link to="/" className="water-back-link">
+          <Home size={16} />
+          <span>Home</span>
+        </Link>
+
+        <div className="unified-hero-brand">
+          <span className="water-droplet-logo small">
+            <Droplets size={18} />
+          </span>
+          <span className="water-brand-name">AquaGo</span>
+        </div>
+
+        <Button
+          variant="icon"
+          size="sm"
+          className="theme-toggle"
+          onClick={toggleTheme}
+          aria-label="Toggle theme"
+          title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
+        >
+          {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+        </Button>
+      </header>
+
+      <main className="unified-auth-main">
+        {/* Compact Water Hero */}
+        <div className="unified-auth-hero">
+          <h1 className="unified-hero-title">{meta.heroTitle}</h1>
+          <p className="unified-hero-sub">{meta.heroSubtitle}</p>
+        </div>
+
+        {/* Sketch Container: Top Tabs -> Rounded Sheet -> Bottom Tabs */}
+        <div className="unified-auth-stack">
+          {/* TOP ROLE TABS: Customer | Dealer */}
+          <div className="unified-role-pair unified-role-pair--top" role="tablist" aria-label="Primary Portals">
+            <Button
+              role="tab"
+              aria-selected={role === 'customer'}
+              variant={role === 'customer' ? 'primary' : 'ghost'}
+              className={`unified-role-tab ${role === 'customer' ? 'is-active' : ''}`}
+              onClick={() => handleSelectRole('customer')}
+              leftIcon={<UserIcon size={16} />}
+            >
+              Customer
+            </Button>
+            <Button
+              role="tab"
+              aria-selected={role === 'dealer'}
+              variant={role === 'dealer' ? 'primary' : 'ghost'}
+              className={`unified-role-tab ${role === 'dealer' ? 'is-active' : ''}`}
+              onClick={() => handleSelectRole('dealer')}
+              leftIcon={<Building2 size={16} />}
+            >
+              Dealer
+            </Button>
+          </div>
+
+          {/* CENTER ROUNDED WHITE SHEET */}
+          <section
+            className={`unified-auth-sheet ${mode === 'signup' ? 'unified-auth-sheet--signup' : ''}`}
+            key={role}
+          >
+            {pendingApprovalInfo ? (
+              <div className="water-auth-success">
+                <CheckCircle2 size={32} />
+                <h2 style={{ margin: '0.25rem 0', fontSize: '1.15rem' }}>{pendingApprovalInfo.title}</h2>
+                <p style={{ margin: 0 }}>{pendingApprovalInfo.message}</p>
+                <div style={{ display: 'flex', gap: '0.6rem', width: '100%', marginTop: '0.75rem' }}>
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    onClick={() => navigate(pendingApprovalInfo.role === 'dealer' ? '/dealer' : '/partner')}
+                  >
+                    View Status
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    fullWidth
+                    onClick={() => {
+                      setPendingApprovalInfo(null);
+                      handleSwitchMode('login');
+                    }}
+                  >
+                    Sign In
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <>
+                {/* Log In | Sign Up Toggle */}
+                {meta.supportsSignup && (
+                  <div className="unified-mode-switch" role="tablist" aria-label="Auth Mode">
+                    <Button
+                      role="tab"
+                      aria-selected={mode === 'login'}
+                      variant={mode === 'login' ? 'primary' : 'ghost'}
+                      size="sm"
+                      className={`unified-mode-btn ${mode === 'login' ? 'is-active' : ''}`}
+                      onClick={() => handleSwitchMode('login')}
+                      fullWidth
+                    >
+                      Log In
+                    </Button>
+                    <Button
+                      role="tab"
+                      aria-selected={mode === 'signup'}
+                      variant={mode === 'signup' ? 'primary' : 'ghost'}
+                      size="sm"
+                      className={`unified-mode-btn ${mode === 'signup' ? 'is-active' : ''}`}
+                      onClick={() => handleSwitchMode('signup')}
+                      fullWidth
+                    >
+                      Sign Up
+                    </Button>
+                  </div>
+                )}
+
+                {errorMsg && (
+                  <div className="water-auth-error" role="alert">
+                    <AlertCircle size={16} />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                <form onSubmit={handleSubmit} className="water-auth-form unified-auth-form" autoComplete="on">
+                  {mode === 'login' ? (
+                    <>
+                      <div className="water-field">
+                        <label htmlFor={`login-id-${role}`}>
+                          {role === 'admin' ? 'Owner Email or ID' : 'Email or Mobile Number'}
+                        </label>
+                        <div className="water-input-wrap">
+                          <Mail size={17} className="water-input-icon" />
+                          <input
+                            id={`login-id-${role}`}
+                            name="username"
+                            type="text"
+                            autoComplete="username"
+                            placeholder={role === 'admin' ? 'Enter owner email' : 'Email or 10-digit mobile'}
+                            value={identifier}
+                            onChange={(e) => setIdentifier(e.target.value)}
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="water-field">
+                        <label htmlFor={`login-pw-${role}`}>Password</label>
+                        <div className="water-input-wrap">
+                          <Lock size={17} className="water-input-icon" />
+                          <input
+                            id={`login-pw-${role}`}
+                            name="password"
+                            type={showPassword ? 'text' : 'password'}
+                            autoComplete="current-password"
+                            placeholder="Enter your password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                          />
+                          <Button
+                            variant="icon"
+                            size="sm"
+                            className="water-eye-btn"
+                            onClick={() => setShowPassword((s) => !s)}
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="unified-login-options">
+                        <label className="unified-remember-label">
+                          <input
+                            type="checkbox"
+                            checked={rememberMe}
+                            onChange={(e) => setRememberMe(e.target.checked)}
+                          />
+                          <span>Remember me</span>
+                        </label>
+                        <Link to="/forgot-password" className="unified-forgot-link">
+                          Forgot password?
+                        </Link>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      {role === 'dealer' ? (
+                        <>
+                          <div className="water-field">
+                            <label htmlFor="reg-biz-name">Business Name</label>
+                            <div className="water-input-wrap">
+                              <Building2 size={17} className="water-input-icon" />
+                              <input
+                                id="reg-biz-name"
+                                name="organization"
+                                type="text"
+                                autoComplete="organization"
+                                placeholder="e.g., Posikrot Water Traders"
+                                value={businessName}
+                                onChange={(e) => setBusinessName(e.target.value)}
+                                required
+                              />
+                            </div>
+                          </div>
+
+                          <div className="water-field">
+                            <label htmlFor="reg-contact-name">Contact Name</label>
+                            <div className="water-input-wrap">
+                              <UserIcon size={17} className="water-input-icon" />
+                              <input
+                                id="reg-contact-name"
+                                name="name"
+                                type="text"
+                                autoComplete="name"
+                                placeholder="Full name of owner/contact"
+                                value={contactName}
+                                onChange={(e) => setContactName(e.target.value)}
+                                required
+                              />
+                            </div>
+                          </div>
+                        </>
+                      ) : (
+                        <div className="water-field">
+                          <label htmlFor={`reg-name-${role}`}>Full Name</label>
+                          <div className="water-input-wrap">
+                            <UserIcon size={17} className="water-input-icon" />
+                            <input
+                              id={`reg-name-${role}`}
+                              name="name"
+                              type="text"
+                              autoComplete="name"
+                              placeholder="Enter your full name"
+                              value={name}
+                              onChange={(e) => setName(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="water-field">
+                        <label htmlFor={`reg-mobile-${role}`}>Mobile Number</label>
+                        <div className="water-input-wrap">
+                          <Phone size={17} className="water-input-icon" />
+                          <input
+                            id={`reg-mobile-${role}`}
+                            name="tel"
+                            type="tel"
+                            autoComplete="tel"
+                            placeholder="10-digit mobile number"
+                            value={mobile}
+                            onChange={(e) => setMobile(e.target.value)}
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      <div className="water-field">
+                        <label htmlFor={`reg-email-${role}`}>Email Address</label>
+                        <div className="water-input-wrap">
+                          <Mail size={17} className="water-input-icon" />
+                          <input
+                            id={`reg-email-${role}`}
+                            name="email"
+                            type="email"
+                            autoComplete="email"
+                            placeholder="you@example.com"
+                            value={email}
+                            onChange={(e) => setEmail(e.target.value)}
+                            required
+                          />
+                        </div>
+                      </div>
+
+                      {(role === 'dealer' || role === 'partner') && (
+                        <div className="water-field">
+                          <label htmlFor={`reg-addr-${role}`}>
+                            {role === 'dealer' ? 'Business Address' : 'Home Address'}
+                          </label>
+                          <div className="water-input-wrap">
+                            <MapPin size={17} className="water-input-icon" />
+                            <input
+                              id={`reg-addr-${role}`}
+                              name="street-address"
+                              type="text"
+                              autoComplete="street-address"
+                              placeholder={role === 'dealer' ? 'Shop / godown address' : 'Your home address'}
+                              value={address}
+                              onChange={(e) => setAddress(e.target.value)}
+                              required
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      {role === 'dealer' && (
+                        <div className="water-field">
+                          <label htmlFor="reg-gstin">GSTIN (Optional)</label>
+                          <div className="water-input-wrap">
+                            <FileText size={17} className="water-input-icon" />
+                            <input
+                              id="reg-gstin"
+                              name="gstin"
+                              type="text"
+                              autoComplete="off"
+                              placeholder="15-character GSTIN (optional)"
+                              value={gstin}
+                              onChange={(e) => setGstin(e.target.value)}
+                            />
+                          </div>
+                        </div>
+                      )}
+
+                      <div className="water-field">
+                        <label htmlFor={`reg-pw-${role}`}>Password (min 8 chars)</label>
+                        <div className="water-input-wrap">
+                          <Lock size={17} className="water-input-icon" />
+                          <input
+                            id={`reg-pw-${role}`}
+                            name="new-password"
+                            type={showPassword ? 'text' : 'password'}
+                            autoComplete="new-password"
+                            placeholder="Create a strong password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                          />
+                          <Button
+                            variant="icon"
+                            size="sm"
+                            className="water-eye-btn"
+                            onClick={() => setShowPassword((s) => !s)}
+                            aria-label={showPassword ? 'Hide password' : 'Show password'}
+                          >
+                            {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+                          </Button>
+                        </div>
+                        {password && (
+                          <div className="password-strength-bar">
+                            <div className="strength-track">
+                              <div
+                                className="strength-fill"
+                                style={{ width: `${(pwStrength.score / 4) * 100}%`, backgroundColor: pwStrength.color }}
+                              />
+                            </div>
+                            <span style={{ color: pwStrength.color }}>{pwStrength.label}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {role === 'customer' && (
+                        <div className="water-field">
+                          <label htmlFor="reg-confirm-pw">Confirm Password</label>
+                          <div className="water-input-wrap">
+                            <Lock size={17} className="water-input-icon" />
+                            <input
+                              id="reg-confirm-pw"
+                              name="confirm-password"
+                              type={showPassword ? 'text' : 'password'}
+                              autoComplete="new-password"
+                              placeholder="Re-enter password"
+                              value={confirmPassword}
+                              onChange={(e) => setConfirmPassword(e.target.value)}
+                              required
+                            />
+                          </div>
+                          {confirmPassword && confirmPassword !== password && (
+                            <small className="field-inline-error">Passwords do not match</small>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+
+                  <SwipeToLogin
+                    label={mode === 'login' ? `Swipe to log in` : `Swipe to sign up`}
+                    loadingLabel={mode === 'login' ? 'Signing in…' : 'Creating account…'}
+                    disabled={!isFormValid}
+                    disabledHint="Fill in required fields"
+                    loading={loading}
+                    errorTrigger={errorTrigger}
+                    onSubmit={() => handleSubmit()}
+                  />
+                </form>
+
+                {/* Google Button: Customer tab only */}
+                {role === 'customer' && (
+                  <div className="unified-google-wrap">
+                    {isGoogleAuthEnabled ? (
+                      <Button
+                        variant="secondary"
+                        fullWidth
+                        onClick={() => {
+                          window.location.href = getGoogleOAuthStartUrl('customer');
+                        }}
+                      >
+                        Continue with Google
+                      </Button>
+                    ) : (
+                      <Button variant="secondary" fullWidth disabled>
+                        Google sign-in coming soon
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+
+          {/* BOTTOM ROLE TABS: Delivery Partner | Owner */}
+          <div className="unified-role-pair unified-role-pair--bottom" role="tablist" aria-label="Operations Portals">
+            <Button
+              role="tab"
+              aria-selected={role === 'partner'}
+              variant={role === 'partner' ? 'primary' : 'ghost'}
+              className={`unified-role-tab ${role === 'partner' ? 'is-active' : ''}`}
+              onClick={() => handleSelectRole('partner')}
+              leftIcon={<Truck size={16} />}
+            >
+              Delivery Partner
+            </Button>
+            <Button
+              role="tab"
+              aria-selected={role === 'admin'}
+              variant={role === 'admin' ? 'primary' : 'ghost'}
+              className={`unified-role-tab ${role === 'admin' ? 'is-active' : ''}`}
+              onClick={() => handleSelectRole('admin')}
+              leftIcon={<ShieldCheck size={16} />}
+            >
+              Owner
+            </Button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

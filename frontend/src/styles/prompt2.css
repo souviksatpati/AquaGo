@@ -1562,3 +1562,176 @@ a.water-primary-btn,
     text-align: left;
   }
 }
+
+/* ─── UNIFIED MULTI-ROLE LOGIN PAGE ─── */
+.unified-auth-page {
+  min-height: 100dvh;
+  justify-content: flex-start;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+}
+
+.unified-topbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 1rem;
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.unified-hero-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.water-droplet-logo.small {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+
+.unified-auth-main {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 0 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.unified-auth-hero {
+  text-align: center;
+  padding: 0.15rem 0.25rem;
+}
+
+.unified-hero-title {
+  font-family: var(--font-head);
+  font-size: clamp(1.35rem, 4.5vw, 1.75rem);
+  font-weight: 800;
+  margin: 0;
+  color: var(--text);
+}
+
+.unified-hero-sub {
+  margin: 0.2rem 0 0;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+.unified-auth-stack {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-shadow: var(--shadow-lg);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1.5px solid var(--surface-border);
+  background: var(--surface);
+}
+
+.unified-role-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+  background: var(--surface-2);
+}
+
+.unified-role-pair--top {
+  border-bottom: 1.5px solid var(--border);
+}
+
+.unified-role-pair--bottom {
+  border-top: 1.5px solid var(--border);
+}
+
+.unified-role-tab {
+  min-height: 48px !important;
+  border-radius: 0 !important;
+  border: none !important;
+  font-size: 0.9rem !important;
+  font-weight: 700 !important;
+  padding: 0.5rem 0.65rem !important;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.unified-role-tab.is-active {
+  background: var(--grad-primary) !important;
+  color: #ffffff !important;
+  box-shadow: none !important;
+}
+
+.unified-auth-sheet {
+  background: var(--surface);
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  animation: unifiedSheetFade 0.22s ease;
+}
+
+.unified-auth-sheet--signup {
+  max-height: calc(100dvh - 255px);
+  overflow-y: auto;
+}
+
+@keyframes unifiedSheetFade {
+  from { opacity: 0.4; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.unified-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.4rem;
+  background: var(--surface-2);
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+}
+
+.unified-auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.unified-login-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+}
+
+.unified-remember-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.unified-forgot-link {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.unified-google-wrap {
+  padding-top: 0.25rem;
+  border-top: 1px dashed var(--border);
+}
+
+.role-accent-dealer .unified-hero-title { color: var(--primary-dark); }
+[data-theme="dark"] .role-accent-dealer .unified-hero-title { color: var(--primary-light); }
+.role-accent-partner .unified-hero-title { color: var(--accent-dark); }
+[data-theme="dark"] .role-accent-partner .unified-hero-title { color: var(--accent); }
+.role-accent-admin .unified-hero-title { color: var(--primary-strong); }
+[data-theme="dark"] .role-accent-admin .unified-hero-title { color: var(--cyan); }

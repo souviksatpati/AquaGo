@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, type KeyboardEvent, type PointerEvent } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
+import { Button } from '../ui';
 
 interface SwipeToLoginProps {
   label?: string;
@@ -95,27 +96,21 @@ export default function SwipeToLogin({
   if (prefersReducedMotion) {
     return (
       <div className="swipe-submit-wrap">
-        <button
+        <Button
           type="submit"
+          variant="primary"
+          fullWidth
           className={`swipe-plain-btn ${shaking ? 'shake' : ''}`}
-          disabled={disabled || loading}
+          disabled={disabled}
+          loading={loading}
           onClick={(e) => {
             e.preventDefault();
             if (!disabled && !loading) onSubmit();
           }}
+          rightIcon={<ArrowRight size={18} />}
         >
-          {loading ? (
-            <>
-              <Loader2 size={18} className="spin-icon" />
-              <span>{loadingLabel}</span>
-            </>
-          ) : (
-            <>
-              <span>{disabled ? disabledHint : label}</span>
-              <ArrowRight size={18} />
-            </>
-          )}
-        </button>
+          {loading ? loadingLabel : disabled ? disabledHint : label}
+        </Button>
       </div>
     );
   }

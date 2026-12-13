@@ -22,11 +22,7 @@ import './styles/prompt2.css';
 const LandingPage = lazy(() => import('./pages/landing/LandingPage'));
 
 // Multi-Role Auth Pages
-const RoleChooserPage = lazy(() => import('./pages/auth/RoleChooserPage'));
-const CustomerLoginPage = lazy(() => import('./pages/auth/CustomerLoginPage'));
-const DealerLoginPage = lazy(() => import('./pages/auth/DealerLoginPage'));
-const PartnerLoginPage = lazy(() => import('./pages/auth/PartnerLoginPage'));
-const AdminLoginPage = lazy(() => import('./pages/auth/AdminLoginPage'));
+const UnifiedLoginPage = lazy(() => import('./pages/auth/UnifiedLoginPage'));
 const ForgotPasswordPage = lazy(() => import('./pages/auth/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/auth/ResetPasswordPage'));
 const GoogleOAuthCallbackPage = lazy(() => import('./pages/auth/GoogleOAuthCallbackPage'));
@@ -95,21 +91,21 @@ export default function App() {
               <Route index element={<LandingPage onNotify={handleNotify} />} />
             </Route>
 
-            {/* ─── STRICT MULTI-ROLE AUTHENTICATION ROUTES ─── */}
-            <Route path="/login" element={<RoleChooserPage />} />
+            {/* ─── UNIFIED MULTI-ROLE AUTHENTICATION ROUTES ─── */}
+            <Route path="/login" element={<UnifiedLoginPage onNotify={handleNotify} />} />
             <Route path="/auth" element={<Navigate to="/login" replace />} />
 
-            <Route path="/login/customer" element={<CustomerLoginPage onNotify={handleNotify} defaultMode="login" />} />
-            <Route path="/register/customer" element={<CustomerLoginPage onNotify={handleNotify} defaultMode="register" />} />
+            <Route path="/login/customer" element={<Navigate to="/login?role=customer" replace />} />
+            <Route path="/register/customer" element={<Navigate to="/login?role=customer&mode=signup" replace />} />
 
-            <Route path="/login/dealer" element={<DealerLoginPage onNotify={handleNotify} defaultMode="login" />} />
-            <Route path="/register/dealer" element={<DealerLoginPage onNotify={handleNotify} defaultMode="register" />} />
+            <Route path="/login/dealer" element={<Navigate to="/login?role=dealer" replace />} />
+            <Route path="/register/dealer" element={<Navigate to="/login?role=dealer&mode=signup" replace />} />
 
-            <Route path="/login/partner" element={<PartnerLoginPage onNotify={handleNotify} defaultMode="login" />} />
-            <Route path="/register/partner" element={<PartnerLoginPage onNotify={handleNotify} defaultMode="register" />} />
+            <Route path="/login/partner" element={<Navigate to="/login?role=partner" replace />} />
+            <Route path="/register/partner" element={<Navigate to="/login?role=partner&mode=signup" replace />} />
 
-            <Route path="/login/admin" element={<AdminLoginPage onNotify={handleNotify} />} />
-            <Route path="/admin/login" element={<AdminLoginPage onNotify={handleNotify} />} />
+            <Route path="/login/admin" element={<Navigate to="/login?role=admin" replace />} />
+            <Route path="/admin/login" element={<Navigate to="/login?role=admin" replace />} />
             <Route path="/forgot-password" element={<ForgotPasswordPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/auth/google/success" element={<GoogleOAuthCallbackPage />} />
