@@ -3,29 +3,7 @@
    Dealer Portal, Leaflet Location & Full Light/Dark Theme Tokens
    ═══════════════════════════════════════════════════════════════════ */
 
-:root {
-  --bg: #f8fafc;
-  --surface: #ffffff;
-  --surface-2: #f1f5f9;
-  --text: #0f172a;
-  --text-muted: #475569;
-  --border: #e2e8f0;
-  --primary: #0284c7;
-  --primary-strong: #0369a1;
-  --accent-bg: #e0f2fe;
-}
-
-[data-theme="dark"] {
-  --bg: #0b1220;
-  --surface: #111c30;
-  --surface-2: #182640;
-  --text: #f1f5f9;
-  --text-muted: #94a3b8;
-  --border: #253654;
-  --primary: #38bdf8;
-  --primary-strong: #0ea5e9;
-  --accent-bg: rgba(56, 189, 248, 0.14);
-}
+/* Design tokens are unified in styles/base.css */
 
 html,
 body {

@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, CheckCircle2, ArrowRight, Loader2 } from 'lucide-react';
+import { Mail, CheckCircle2, ArrowRight } from 'lucide-react';
 import WaterAuthShell from '../../components/auth/WaterAuthShell';
 import { apiAuth } from '../../services/api';
+import { Button } from '../../components/ui';
 
 export default function ForgotPasswordPage() {
   const [identifier, setIdentifier] = useState('');
@@ -56,19 +57,9 @@ export default function ForgotPasswordPage() {
             </div>
           </div>
 
-          <button type="submit" className="water-primary-btn" disabled={!identifier.trim() || loading}>
-            {loading ? (
-              <>
-                <Loader2 size={18} className="spin-icon" />
-                <span>Sending link…</span>
-              </>
-            ) : (
-              <>
-                <span>Send Reset Link</span>
-                <ArrowRight size={18} />
-              </>
-            )}
-          </button>
+          <Button type="submit" variant="primary" fullWidth loading={loading} disabled={!identifier.trim()} rightIcon={<ArrowRight size={18} />}>
+            {loading ? 'Sending link…' : 'Send Reset Link'}
+          </Button>
         </form>
       )}
     </WaterAuthShell>

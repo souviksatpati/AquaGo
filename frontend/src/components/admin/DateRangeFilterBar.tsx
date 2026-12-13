@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Calendar, Printer, Loader2 } from 'lucide-react';
+import { Calendar, Printer } from 'lucide-react';
 import { apiAdmin, apiPublic } from '../../services/api';
+import { Button } from '../ui';
 
 export type ReportRangeKey = 'today' | 'yesterday' | 'week' | 'month' | 'custom';
 
@@ -150,14 +151,15 @@ export default function DateRangeFilterBar({ value, onChange }: DateRangeFilterB
       <div className="date-filter-bar glass no-print">
         <div className="date-presets-row" role="group" aria-label="Report date range">
           {presets.map((p) => (
-            <button
+            <Button
               key={p.key}
-              type="button"
+              variant={value.range === p.key ? 'primary' : 'ghost'}
+              size="sm"
               className={`date-preset-btn ${value.range === p.key ? 'active' : ''}`}
               onClick={() => onChange({ range: p.key })}
             >
               {p.label}
-            </button>
+            </Button>
           ))}
         </div>
 
@@ -187,15 +189,16 @@ export default function DateRangeFilterBar({ value, onChange }: DateRangeFilterB
             <Calendar size={14} />
             <span>{displayLabel} (IST)</span>
           </span>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             className="btn-print-report"
             onClick={handlePrint}
-            disabled={printing}
+            loading={printing}
+            leftIcon={<Printer size={15} />}
           >
-            {printing ? <Loader2 size={15} className="spin-icon" /> : <Printer size={15} />}
-            <span>{printing ? 'Preparing…' : 'Print'}</span>
-          </button>
+            {printing ? 'Preparing…' : 'Print'}
+          </Button>
         </div>
       </div>
 

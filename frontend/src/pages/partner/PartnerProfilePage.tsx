@@ -8,6 +8,7 @@ import { User, LogOut, ShieldCheck, AlertCircle } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { apiPartner } from '../../services/api';
 import ChangePasswordCard from '../../components/ChangePasswordCard';
+import { Button } from '../../components/ui';
 import type { NotificationType } from '../../types';
 
 interface PartnerProfilePageProps {
@@ -136,12 +137,12 @@ export default function PartnerProfilePage({ onNotify }: PartnerProfilePageProps
           </div>
 
           <div className="p-profile-actions">
-            <button type="submit" className="btn-primary" disabled={saving}>
+            <Button type="submit" variant="primary" loading={saving}>
               {saving ? 'Saving…' : 'Save Changes'}
-            </button>
-            <button type="button" className="btn-danger" onClick={handleLogout}>
-              <LogOut size={16} /> Logout
-            </button>
+            </Button>
+            <Button variant="danger" onClick={handleLogout} leftIcon={<LogOut size={16} />}>
+              Logout
+            </Button>
           </div>
         </form>
       </div>

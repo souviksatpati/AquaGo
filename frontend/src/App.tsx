@@ -13,6 +13,7 @@ import LoadingScreen from './components/LoadingScreen';
 import Notification from './components/Notification';
 import { useNotification } from './hooks/useNotification';
 import type { NotificationType } from './types';
+import './styles/base.css';
 import './App.css';
 import './styles/prompt2.css';
 

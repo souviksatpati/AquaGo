@@ -8,6 +8,7 @@ import { Package, User, LogOut, Menu, X, Sun, Moon, Truck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { APP_CONFIG } from '../config';
+import { Button } from '../components/ui';
 
 export default function PartnerLayout() {
   const { logoutPartner } = useAuth();
@@ -26,14 +27,15 @@ export default function PartnerLayout() {
       {/* ─── SIMPLE TOP HEADER: Order Details, Profile, Logout ─── */}
       <header className="partner-topbar glass">
         <div className="partner-brand">
-          <button
-            type="button"
+          <Button
+            variant="icon"
+            size="sm"
             className="partner-menu-btn"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label="Toggle Menu"
           >
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
-          </button>
+          </Button>
           <Link to="/partner" className="nav-logo" onClick={() => setMenuOpen(false)}>
             <span className="logo-drop">
               <Truck size={20} className="text-sky-500" />
@@ -61,26 +63,28 @@ export default function PartnerLayout() {
             <User size={16} />
             <span>Profile</span>
           </NavLink>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
             className="partner-nav-link logout"
             onClick={handleLogout}
+            leftIcon={<LogOut size={16} />}
           >
-            <LogOut size={16} />
-            <span>Logout</span>
-          </button>
+            Logout
+          </Button>
         </nav>
 
         <div className="partner-top-actions">
-          <button
-            type="button"
+          <Button
+            variant="icon"
+            size="sm"
             className="theme-toggle"
             onClick={toggleTheme}
             title="Toggle Theme"
             aria-label="Toggle theme"
           >
             {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-          </button>
+          </Button>
         </div>
       </header>
 
@@ -104,14 +108,15 @@ export default function PartnerLayout() {
             <User size={18} />
             <span>Profile</span>
           </NavLink>
-          <button
-            type="button"
+          <Button
+            variant="ghost"
             className="partner-mobile-link logout"
             onClick={handleLogout}
+            fullWidth
+            leftIcon={<LogOut size={18} />}
           >
-            <LogOut size={18} />
-            <span>Logout</span>
-          </button>
+            Logout
+          </Button>
         </div>
       )}
 

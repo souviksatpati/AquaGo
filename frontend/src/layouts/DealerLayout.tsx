@@ -4,6 +4,7 @@ import { Building2, Receipt, User, LogOut, Menu, X, Sun, Moon, ShoppingBag } fro
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { APP_CONFIG } from '../config';
+import { Button } from '../components/ui';
 
 export default function DealerLayout() {
   const { dealer, logoutDealer } = useAuth();
@@ -35,14 +36,15 @@ export default function DealerLayout() {
             </span>
             <span>{APP_CONFIG.appName}</span>
           </Link>
-          <button
-            type="button"
+          <Button
+            variant="icon"
+            size="sm"
             className="sidebar-close-btn"
             onClick={() => setDrawerOpen(false)}
             aria-label="Close Menu"
           >
             <X size={20} />
-          </button>
+          </Button>
         </div>
 
         <div className="sidebar-user-card">
@@ -74,12 +76,12 @@ export default function DealerLayout() {
             );
           })}
 
-          <button type="button" className="sidebar-link logout-btn" onClick={handleLogout}>
+          <Button variant="ghost" className="sidebar-link logout-btn" onClick={handleLogout} fullWidth>
             <span className="link-icon">
               <LogOut size={18} />
             </span>
             <span className="link-text">Logout</span>
-          </button>
+          </Button>
         </nav>
       </aside>
 
@@ -90,14 +92,15 @@ export default function DealerLayout() {
       <div className="dashboard-main-area">
         <header className="dashboard-topbar glass">
           <div className="topbar-left">
-            <button
-              type="button"
+            <Button
+              variant="icon"
+              size="sm"
               className="topbar-toggle-btn"
               onClick={() => setDrawerOpen(!drawerOpen)}
               aria-label="Open Navigation Menu"
             >
               <Menu size={22} />
-            </button>
+            </Button>
             <Link to="/dealer" className="topbar-brand-compact">
               <span className="topbar-brand-drop">💧</span>
               <span className="topbar-title">{APP_CONFIG.appName} Dealer</span>
@@ -105,15 +108,16 @@ export default function DealerLayout() {
           </div>
 
           <div className="topbar-right">
-            <button
-              type="button"
+            <Button
+              variant="icon"
+              size="sm"
               className="theme-toggle"
               onClick={toggleTheme}
               title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
+            </Button>
             <div className="topbar-user-badge">
               <span className="user-chip-name">{dealer?.businessName || dealer?.name}</span>
             </div>

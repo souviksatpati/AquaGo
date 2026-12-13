@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { Crosshair, MapPin, Loader2, AlertTriangle } from 'lucide-react';
+import { Crosshair, MapPin, AlertTriangle } from 'lucide-react';
+import { Button } from './ui';
 
 interface LocationMapPickerProps {
   latitude?: number | null;
@@ -224,15 +225,16 @@ export default function LocationMapPicker({
               <span>Tap map or drag pin to set delivery location</span>
             )}
           </div>
-          <button
-            type="button"
+          <Button
+            variant="secondary"
+            size="sm"
             className="location-gps-btn"
             onClick={requestBrowserLocation}
-            disabled={locating}
+            loading={locating}
+            leftIcon={<Crosshair size={15} />}
           >
-            {locating ? <Loader2 size={15} className="spin-icon" /> : <Crosshair size={15} />}
-            <span>{locating ? 'Locating…' : 'Update my location'}</span>
-          </button>
+            {locating ? 'Locating…' : 'Update my location'}
+          </Button>
         </div>
       )}
 

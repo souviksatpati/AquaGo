@@ -3,56 +3,13 @@
    CSS by: Syne + DM Sans  |  Blue/Cyan Theme
 ═══════════════════════════════════════════ */
 
-/* ─── CSS VARIABLES ─── */
+/* ─── HERO GEOMETRY (Tokens live in styles/base.css) ─── */
 :root {
-  /* ─── HERO & BUTTON GEOMETRY ───
-     Aspect ratio of lander.png: 1672px / 941px
-     --hero-btn-left: 23.2% (horizontal center of the group under sentence)
-     --hero-btn-top: 78.5% (top edge, just below the sentence)
-  */
   --hero-ratio: 1672 / 941;
   --hero-btn-left: 23.2%;
   --hero-btn-top: 78.5%;
   --hero-btn-scale: 1;
   --hero-btn-gap: 1.1vw;
-
-  --primary: #165798;
-  --primary-dark: #0055cc;
-  --primary-light: #3399ff;
-  --cyan: #00c8ff;
-  --cyan-dark: #00a3d4;
-  --accent: #00e5b0;
-  --accent-dark: #00b88a;
-  --bg: #f0f6ff;
-  --bg2: #e4f0ff;
-  --surface: rgba(255, 255, 255, 0.7);
-  --surface-border: rgba(255, 255, 255, 0.85);
-  --card-shadow: 0 8px 32px rgba(0, 119, 255, 0.08);
-  --text: #0a1628;
-  --text-muted: #4a6280;
-  --text-light: #8097b5;
-  --success: #00d68f;
-  --warning: #ffaa00;
-  --danger: #ff4466;
-  --radius: 20px;
-  --radius-sm: 12px;
-  --radius-lg: 28px;
-  --font-head: 'Syne', sans-serif;
-  --font-body: 'DM Sans', sans-serif;
-  --nav-h: 72px;
-  --transition: 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  --blur: blur(18px);
-}
-
-[data-theme="dark"] {
-  --bg: #060f1e;
-  --bg2: #0d1a2e;
-  --surface: rgba(13, 26, 52, 0.75);
-  --surface-border: rgba(0, 119, 255, 0.18);
-  --card-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
-  --text: #e0efff;
-  --text-muted: #7a9cc0;
-  --text-light: #4a6a8a;
 }
 
 /* ─── RESET & BASE ─── */

@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { Lock, Eye, EyeOff, CheckCircle2, AlertCircle, Loader2 } from 'lucide-react';
+import { Lock, Eye, EyeOff, CheckCircle2, AlertCircle } from 'lucide-react';
 import { apiAuth, type AuthRoleKey } from '../services/api';
 import { evaluatePasswordStrength } from './auth/WaterAuthShell';
+import { Button } from './ui';
 import type { NotificationType } from '../types';
 
 interface ChangePasswordCardProps {
@@ -13,7 +14,9 @@ export default function ChangePasswordCard({ role, onNotify }: ChangePasswordCar
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [showPw, setShowPw] = useState(false);
+  const [showCurrentPw, setShowCurrentPw] = useState(false);
+  const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfirmPw, setShowConfirmPw] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
@@ -68,20 +71,23 @@ export default function ChangePasswordCard({ role, onNotify }: ChangePasswordCar
           <div className="water-input-wrap">
             <input
               id={`cur-pw-${role}`}
-              type={showPw ? 'text' : 'password'}
+              type={showCurrentPw ? 'text' : 'password'}
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               placeholder="Enter current password"
+              autoComplete="current-password"
               required
             />
-            <button
+            <Button
               type="button"
+              variant="icon"
+              size="sm"
               className="water-eye-btn"
-              onClick={() => setShowPw((s) => !s)}
-              aria-label={showPw ? 'Hide passwords' : 'Show passwords'}
+              onClick={() => setShowCurrentPw((s) => !s)}
+              aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
             >
-              {showPw ? <EyeOff size={16} /> : <Eye size={16} />}
-            </button>
+              {showCurrentPw ? <EyeOff size={16} /> : <Eye size={16} />}
+            </Button>
           </div>
         </div>
 
@@ -90,12 +96,23 @@ export default function ChangePasswordCard({ role, onNotify }: ChangePasswordCar
           <div className="water-input-wrap">
             <input
               id={`new-pw-${role}`}
-              type={showPw ? 'text' : 'password'}
+              type={showNewPw ? 'text' : 'password'}
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               placeholder="Create a strong password"
+              autoComplete="new-password"
               required
             />
+            <Button
+              type="button"
+              variant="icon"
+              size="sm"
+              className="water-eye-btn"
+              onClick={() => setShowNewPw((s) => !s)}
+              aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
+            >
+              {showNewPw ? <EyeOff size={16} /> : <Eye size={16} />}
+            </Button>
           </div>
           {newPassword && (
             <div className="password-strength-bar">
@@ -115,28 +132,32 @@ export default function ChangePasswordCard({ role, onNotify }: ChangePasswordCar
           <div className="water-input-wrap">
             <input
               id={`conf-pw-${role}`}
-              type={showPw ? 'text' : 'password'}
+              type={showConfirmPw ? 'text' : 'password'}
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               placeholder="Re-enter new password"
+              autoComplete="new-password"
               required
             />
+            <Button
+              type="button"
+              variant="icon"
+              size="sm"
+              className="water-eye-btn"
+              onClick={() => setShowConfirmPw((s) => !s)}
+              aria-label={showConfirmPw ? 'Hide confirm password' : 'Show confirm password'}
+            >
+              {showConfirmPw ? <EyeOff size={16} /> : <Eye size={16} />}
+            </Button>
           </div>
           {confirmPassword && confirmPassword !== newPassword && (
             <small className="field-inline-error">Passwords do not match</small>
           )}
         </div>
 
-        <button type="submit" className="btn-primary-action" disabled={!isValid || loading}>
-          {loading ? (
-            <>
-              <Loader2 size={16} className="spin-icon" />
-              <span>Updating…</span>
-            </>
-          ) : (
-            <span>Update Password</span>
-          )}
-        </button>
+        <Button type="submit" variant="primary" fullWidth loading={loading} disabled={!isValid}>
+          {loading ? 'Updating…' : 'Update Password'}
+        </Button>
       </form>
     </section>
   );

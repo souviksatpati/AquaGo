@@ -25,6 +25,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { apiAdmin } from '../services/api';
 import { APP_CONFIG } from '../config';
+import { Button } from '../components/ui';
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
@@ -85,14 +86,15 @@ export default function AdminLayout() {
               {APP_CONFIG.appName} <small className="admin-tag">OWNER</small>
             </span>
           </Link>
-          <button
-            type="button"
+          <Button
+            variant="icon"
+            size="sm"
             className="sidebar-close-btn"
             onClick={() => setSidebarOpen(false)}
             aria-label="Close Sidebar"
           >
             <X size={20} />
-          </button>
+          </Button>
         </div>
 
         <div className="sidebar-user-card admin-badge-card">
@@ -125,12 +127,12 @@ export default function AdminLayout() {
             );
           })}
 
-          <button type="button" className="sidebar-link logout-btn" onClick={handleLogout}>
+          <Button variant="ghost" className="sidebar-link logout-btn" onClick={handleLogout} fullWidth>
             <span className="link-icon">
               <LogOut size={18} />
             </span>
             <span className="link-text">Logout</span>
-          </button>
+          </Button>
         </nav>
       </aside>
 
@@ -147,27 +149,29 @@ export default function AdminLayout() {
       <div className="dashboard-main-area">
         <header className="dashboard-topbar glass">
           <div className="topbar-left">
-            <button
-              type="button"
+            <Button
+              variant="icon"
+              size="sm"
               className="topbar-toggle-btn"
               onClick={() => setSidebarOpen(!sidebarOpen)}
               aria-label="Toggle Navigation Menu"
             >
               <Menu size={22} />
-            </button>
+            </Button>
             <h1 className="topbar-title">AquaGo Owner Portal</h1>
           </div>
 
           <div className="topbar-right">
-            <button
-              type="button"
+            <Button
+              variant="icon"
+              size="sm"
               className="theme-toggle"
               onClick={toggleTheme}
               title="Toggle Theme"
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
-            </button>
+            </Button>
             <div className="topbar-user-badge">
               <span className="user-chip-name">{user?.name || 'Owner'}</span>
             </div>

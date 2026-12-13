@@ -25,6 +25,7 @@ import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../hooks/useTheme';
 import { APP_CONFIG } from '../config';
 import { apiCustomer } from '../services/api';
+import { Button } from '../components/ui';
 
 const NAV_LINKS = [
   { id: 'home', label: 'Home', icon: Home },
@@ -187,71 +188,70 @@ export default function PublicLayout() {
           {/* Desktop Navigation Links */}
           <div className="desktop-nav-links">
             {NAV_LINKS.map((item) => (
-              <button
+              <Button
                 key={item.id}
-                type="button"
+                variant="ghost"
+                size="sm"
                 className={`nav-item-btn ${activeSection === item.id ? 'active' : ''}`}
                 onClick={() => scrollToSection(item.id)}
               >
                 {item.label}
-              </button>
+              </Button>
             ))}
           </div>
 
           {/* Right Action Cluster */}
           <div className="nav-right-actions">
             {/* Theme Toggle Button */}
-            <button
-              type="button"
+            <Button
+              variant="icon"
+              size="sm"
               className="theme-toggle-btn"
               onClick={toggleTheme}
               title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} mode`}
               aria-label="Toggle theme"
             >
               {theme === 'dark' ? <Sun size={18} className="theme-icon sun" /> : <Moon size={18} className="theme-icon moon" />}
-            </button>
+            </Button>
 
             {/* Login / Sign up Button */}
-            <button
-              type="button"
+            <Button
+              variant="secondary"
+              size="sm"
               className="btn-nav-login-link desktop-only"
               onClick={handleAccountClick}
               aria-label={isAuthenticated ? 'Open My Account Portal' : 'Login or Sign up'}
+              leftIcon={isAuthenticated ? <User size={16} /> : undefined}
             >
-              {isAuthenticated ? (
-                <>
-                  <User size={16} />
-                  <span>My Account</span>
-                </>
-              ) : (
-                <span>Login / Sign up</span>
-              )}
-            </button>
+              {isAuthenticated ? 'My Account' : 'Login / Sign up'}
+            </Button>
 
-            {/* High-Contrast Black Pill "ORDER NOW" CTA (Matches Image 2 "REQUEST A DEMO") */}
-            <button
-              type="button"
+            {/* High-Contrast Black Pill "ORDER NOW" CTA */}
+            <Button
+              variant="primary"
+              size="sm"
               className="btn-nav-order-demo desktop-only"
               onClick={() => {
-                if (!isAuthenticated) navigate('/login/customer');
+                if (!isAuthenticated) navigate('/login');
                 else navigate('/portal');
               }}
               aria-label="Order Water Now"
+              rightIcon={<ArrowRight size={14} />}
             >
-              <span>ORDER NOW</span>
-              <ArrowRight size={14} />
-            </button>
+              ORDER NOW
+            </Button>
 
             {/* Mobile Hamburger Toggle Button */}
-            <button
-              type="button"
+            <Button
+              variant="icon"
+              size="sm"
               className={`mobile-hamburger-btn ${mobileMenuOpen ? 'active' : ''}`}
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label={mobileMenuOpen ? 'Close Navigation Menu' : 'Open Navigation Menu'}
               aria-expanded={mobileMenuOpen}
             >
               {mobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-            </button>
+            </Button>
           </div>
         </div>
       </nav>
@@ -269,14 +269,15 @@ export default function PublicLayout() {
             <span className="logo-drop">💧</span>
             <strong>{APP_CONFIG.appName}</strong>
           </div>
-          <button
-            type="button"
+          <Button
+            variant="icon"
+            size="sm"
             className="drawer-close-btn"
             onClick={() => setMobileMenuOpen(false)}
             aria-label="Close Navigation"
           >
             <X size={22} />
-          </button>
+          </Button>
         </div>
 
         <div className="mobile-drawer-body">
@@ -284,35 +285,31 @@ export default function PublicLayout() {
             {NAV_LINKS.map((item) => {
               const IconComp = item.icon;
               return (
-                <button
+                <Button
                   key={item.id}
-                  type="button"
+                  variant="ghost"
                   className={`mobile-link-item ${activeSection === item.id ? 'active' : ''}`}
                   onClick={() => scrollToSection(item.id)}
+                  fullWidth
                 >
                   <IconComp size={20} className="mobile-link-icon" />
                   <span>{item.label}</span>
                   {activeSection === item.id && <span className="active-dot">•</span>}
-                </button>
+                </Button>
               );
             })}
           </nav>
 
           <div className="mobile-drawer-cta-section">
-            <button
-              type="button"
+            <Button
+              variant="primary"
               className="btn-nav-prominent mobile-drawer-btn"
               onClick={handleAccountClick}
+              fullWidth
+              leftIcon={isAuthenticated ? <User size={18} /> : undefined}
             >
-              {isAuthenticated ? (
-                <>
-                  <User size={18} />
-                  <span>My Account</span>
-                </>
-              ) : (
-                <span>Login / Sign up</span>
-              )}
-            </button>
+              {isAuthenticated ? 'My Account' : 'Login / Sign up'}
+            </Button>
           </div>
 
           <div className="mobile-drawer-footer">
@@ -406,19 +403,19 @@ export default function PublicLayout() {
               <h4 className="footer-heading">Quick Links</h4>
               <ul className="footer-nav-list">
                 <li>
-                  <button type="button" className="footer-text-link" onClick={() => scrollToSection('about')}>
+                  <Button variant="ghost" size="sm" className="footer-text-link" onClick={() => scrollToSection('about')}>
                     About AquaGo
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button type="button" className="footer-text-link" onClick={() => scrollToSection('services')}>
+                  <Button variant="ghost" size="sm" className="footer-text-link" onClick={() => scrollToSection('services')}>
                     Pure Water Services
-                  </button>
+                  </Button>
                 </li>
                 <li>
-                  <button type="button" className="footer-text-link" onClick={() => scrollToSection('faqs')}>
+                  <Button variant="ghost" size="sm" className="footer-text-link" onClick={() => scrollToSection('faqs')}>
                     Frequently Asked Questions
-                  </button>
+                  </Button>
                 </li>
                 <li>
                   <Link to="/login" className="footer-text-link">

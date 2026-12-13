@@ -20,6 +20,7 @@ import { useAuth } from '../../context/AuthContext';
 import { apiPartner } from '../../services/api';
 import PartnerPendingScreen from './PartnerPendingScreen';
 import LocationMapPicker from '../../components/LocationMapPicker';
+import { Button } from '../../components/ui';
 import type { Order, NotificationType } from '../../types';
 
 interface PartnerDashboardProps {
@@ -232,14 +233,14 @@ export default function PartnerDashboard({ onNotify }: PartnerDashboardProps) {
           </p>
         </div>
 
-        <button
-          type="button"
+        <Button
+          variant={isOnline ? 'primary' : 'secondary'}
           className={`avail-toggle-btn ${isOnline ? 'online' : 'offline'}`}
           onClick={handleToggleOnline}
-          disabled={togglingOnline}
+          loading={togglingOnline}
         >
           {togglingOnline ? 'Updating…' : isOnline ? 'Go Offline' : 'Go Online'}
-        </button>
+        </Button>
       </section>
 
       {/* New Assignment Poll Alert */}
@@ -261,10 +262,11 @@ export default function PartnerDashboard({ onNotify }: PartnerDashboardProps) {
 
       {/* ─── ORDER TABS: Assigned | Active | Completed ─── */}
       <div className="partner-tabs-bar" role="tablist">
-        <button
-          type="button"
+        <Button
           role="tab"
           aria-selected={activeTab === 'assigned'}
+          variant={activeTab === 'assigned' ? 'primary' : 'ghost'}
+          size="sm"
           className={`partner-tab-btn ${activeTab === 'assigned' ? 'active' : ''}`}
           onClick={() => {
             setActiveTab('assigned');
@@ -272,25 +274,27 @@ export default function PartnerDashboard({ onNotify }: PartnerDashboardProps) {
           }}
         >
           Assigned ({assignedOrders.length})
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           role="tab"
           aria-selected={activeTab === 'active'}
+          variant={activeTab === 'active' ? 'primary' : 'ghost'}
+          size="sm"
           className={`partner-tab-btn ${activeTab === 'active' ? 'active' : ''}`}
           onClick={() => setActiveTab('active')}
         >
           Active ({activeOrders.length})
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           role="tab"
           aria-selected={activeTab === 'completed'}
+          variant={activeTab === 'completed' ? 'primary' : 'ghost'}
+          size="sm"
           className={`partner-tab-btn ${activeTab === 'completed' ? 'active' : ''}`}
           onClick={() => setActiveTab('completed')}
         >
           Completed ({completedOrders.length})
-        </button>
+        </Button>
       </div>
 
       {/* ─── ORDERS LIST ─── */}
@@ -419,35 +423,41 @@ export default function PartnerDashboard({ onNotify }: PartnerDashboardProps) {
                 {/* Valid Transitions Only — Large Touch-Friendly Buttons */}
                 {order.status === 'ASSIGNED' && (
                   <div className="p-actions-row">
-                    <button
-                      type="button"
-                      className="btn-primary p-btn-lg"
-                      disabled={isBusy}
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      className="p-btn-lg"
+                      loading={isBusy}
                       onClick={() => handleAccept(order.id)}
+                      leftIcon={<CheckCircle2 size={18} />}
                     >
-                      <CheckCircle2 size={18} /> {isBusy ? 'Processing…' : 'Accept Order'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-danger p-btn-lg"
+                      {isBusy ? 'Processing…' : 'Accept Order'}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      size="lg"
+                      className="p-btn-lg"
                       disabled={isBusy}
                       onClick={() => handleReject(order.id)}
+                      leftIcon={<XCircle size={18} />}
                     >
-                      <XCircle size={18} /> Reject
-                    </button>
+                      Reject
+                    </Button>
                   </div>
                 )}
 
                 {order.status === 'ACCEPTED' && (
                   <div className="p-actions-row">
-                    <button
-                      type="button"
-                      className="btn-primary p-btn-lg"
-                      disabled={isBusy}
+                    <Button
+                      variant="primary"
+                      size="lg"
+                      className="p-btn-lg"
+                      loading={isBusy}
                       onClick={() => handleStartDelivery(order.id)}
+                      leftIcon={<Truck size={18} />}
                     >
-                      <Truck size={18} /> {isBusy ? 'Starting…' : 'Start Delivery'}
-                    </button>
+                      {isBusy ? 'Starting…' : 'Start Delivery'}
+                    </Button>
                   </div>
                 )}
 
@@ -459,32 +469,37 @@ export default function PartnerDashboard({ onNotify }: PartnerDashboardProps) {
                           Confirm you have collected <strong>₹{amount}</strong> cash from the customer?
                         </p>
                         <div className="p-actions-row">
-                          <button
-                            type="button"
-                            className="btn-primary p-btn-lg"
-                            disabled={isBusy}
+                          <Button
+                            variant="primary"
+                            size="lg"
+                            className="p-btn-lg"
+                            loading={isBusy}
                             onClick={() => handleMarkDelivered(order, true)}
+                            leftIcon={<CheckCircle2 size={18} />}
                           >
-                            <CheckCircle2 size={18} /> {isBusy ? 'Completing…' : `Yes, Cash Collected (₹${amount})`}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-ghost p-btn-lg"
+                            {isBusy ? 'Completing…' : `Yes, Cash Collected (₹${amount})`}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="lg"
+                            className="p-btn-lg"
                             onClick={() => setCodConfirmOrderId(null)}
                           >
                             Cancel
-                          </button>
+                          </Button>
                         </div>
                       </div>
                     ) : (
-                      <button
-                        type="button"
-                        className="btn-primary p-btn-lg"
-                        disabled={isBusy}
+                      <Button
+                        variant="primary"
+                        size="lg"
+                        className="p-btn-lg"
+                        loading={isBusy}
                         onClick={() => handleMarkDelivered(order, !isCOD)}
+                        leftIcon={<CheckCircle2 size={18} />}
                       >
-                        <CheckCircle2 size={18} /> {isBusy ? 'Completing…' : 'Mark Delivered'}
-                      </button>
+                        {isBusy ? 'Completing…' : 'Mark Delivered'}
+                      </Button>
                     )}
                   </div>
                 )}

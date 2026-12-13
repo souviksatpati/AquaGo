@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom';
 import { Clock, XCircle, AlertTriangle, LogOut } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { APP_CONFIG } from '../../config';
+import { Button } from '../../components/ui';
 import type { NotificationType } from '../../types';
 
 interface PartnerPendingScreenProps {
@@ -94,9 +95,9 @@ export default function PartnerPendingScreen({ onNotify }: PartnerPendingScreenP
           </>
         )}
 
-        <button type="button" className="btn-secondary" onClick={handleLogout} style={{ marginTop: '1.25rem' }}>
-          <LogOut size={16} /> Logout
-        </button>
+        <Button variant="secondary" onClick={handleLogout} style={{ marginTop: '1.25rem' }} leftIcon={<LogOut size={16} />}>
+          Logout
+        </Button>
       </div>
     </div>
   );
