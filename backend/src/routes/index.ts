@@ -8,7 +8,7 @@ import { customerRouter } from './customerRoutes.js';
 import { dealerRouter } from './dealerRoutes.js';
 import { partnerRouter } from './partnerRoutes.js';
 import { adminRouter } from './adminRoutes.js';
-import { settingsRepo, productRepo } from '../repositories/index.js';
+import { settingsRepo, productRepo, prisma } from '../repositories/index.js';
 import { getPaymentMethodsAvailability } from '../services/paymentProvider.js';
 
 export const v1Router = Router();
@@ -46,6 +46,35 @@ v1Router.get('/products', async (_req, res) => {
     res.json({ products });
   } catch {
     res.status(500).json({ error: 'Failed to retrieve products' });
+  }
+});
+
+// Public Product Image (served from PostgreSQL ProductImage table)
+v1Router.get('/images/:id', async (req, res) => {
+  try {
+    const img = await prisma.productImage.findUnique({
+      where: { id: req.params.id },
+      select: { data: true, contentType: true, sizeBytes: true, sha256: true },
+    });
+    if (!img) {
+      res.status(404).json({ error: 'Image not found' });
+      return;
+    }
+
+    const etag = `"${img.sha256}"`;
+    res.setHeader('Content-Type', img.contentType);
+    res.setHeader('Content-Length', String(img.sizeBytes));
+    res.setHeader('ETag', etag);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+
+    if (req.headers['if-none-match'] === etag) {
+      res.status(304).end();
+      return;
+    }
+
+    res.send(Buffer.from(img.data));
+  } catch {
+    res.status(500).json({ error: 'Failed to load image' });
   }
 });
 

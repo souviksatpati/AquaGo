@@ -1,4 +1,6 @@
 import dotenv from 'dotenv';
+import { assertSafeTestDatabase } from '../utils/dbSafety.js';
+
 dotenv.config();
 
 // Isolate all backend tests into a separate Postgres schema ("test")
@@ -17,3 +19,5 @@ if (process.env.DATABASE_URL_TEST) {
     }
   }
 }
+
+assertSafeTestDatabase('Vitest backend test suite');

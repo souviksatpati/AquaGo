@@ -10,6 +10,7 @@ import { orderService } from '../services/orderService.js';
 import { assignmentService } from '../services/assignmentService.js';
 import { authService } from '../services/authService.js';
 import { reportingService } from '../services/reportingService.js';
+import { storageProvider } from '../services/storageProvider.js';
 import {
   orderRepo,
   partnerRepo,
@@ -205,7 +206,8 @@ export class AdminController {
 
       let imageUrl: string | undefined = undefined;
       if (req.file) {
-        imageUrl = `/uploads/products/${req.file.filename}`;
+        const stored = await storageProvider.saveProductImage(req.file);
+        imageUrl = stored.url;
       } else if (req.body.imageUrl) {
         imageUrl = req.body.imageUrl;
       }
@@ -258,7 +260,8 @@ export class AdminController {
       if (req.body.stockQty !== undefined) updates.stockQty = Number(req.body.stockQty);
 
       if (req.file) {
-        updates.imageUrl = `/uploads/products/${req.file.filename}`;
+        const stored = await storageProvider.saveProductImage(req.file);
+        updates.imageUrl = stored.url;
       } else if (req.body.imageUrl) {
         updates.imageUrl = req.body.imageUrl;
       }

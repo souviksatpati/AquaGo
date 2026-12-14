@@ -23,7 +23,7 @@ describe('Phase 5: Dealer Reject/Reapply & End-to-End Dealer Order Flow', () => 
     await runSeed();
 
     const adminLogin = await request(app).post('/api/v1/auth/admin/login').send({
-      email: process.env.ADMIN_ID || 'admin@aquago.in',
+      email: process.env.ADMIN_EMAIL || process.env.ADMIN_ID || 'admin@aquago.in',
       password: process.env.ADMIN_PASSWORD || 'admin',
     });
     expect(adminLogin.status).toBe(200);
@@ -135,9 +135,14 @@ describe('Phase 5: Dealer Reject/Reapply & End-to-End Dealer Order Flow', () => 
     expect(rejRes.body.dealer.status).toBe('REJECTED');
     expect(rejRes.body.dealer.rejectionReason).toBe('Please add full landmark to business address');
 
-    const audit = await prisma.auditLog.findFirst({
-      where: { entityId: dealerId, action: 'DEALER_REJECTED' },
-    });
+    let audit = null;
+    for (let i = 0; i < 20; i++) {
+      audit = await prisma.auditLog.findFirst({
+        where: { entityId: dealerId, action: 'DEALER_REJECTED' },
+      });
+      if (audit) break;
+      await new Promise((r) => setTimeout(r, 100));
+    }
     expect(audit).not.toBeNull();
 
     // 4. Dealer sees rejectionReason and re-applies

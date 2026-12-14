@@ -17,28 +17,31 @@ export async function runSeed() {
     const adminHash = await bcrypt.hash(adminPassword, 10);
 
     // Remove any old default admin@aquago.in if ADMIN_ID has changed
-    if (adminId !== 'admin@aquago.in') {
-      await prisma.user.deleteMany({
-        where: { email: 'admin@aquago.in', role: 'ADMIN' },
-      }).catch(() => { });
+    // Idempotent owner bootstrap:
+    // - In dev/production: create the Owner row ONLY if no ADMIN exists in Neon yet,
+    //   so any email/password changes made directly in Neon are preserved.
+    // - In Vitest test runs: sync the test ADMIN row to env credentials.
+    const existingAdmin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
+    if (!existingAdmin) {
+      await prisma.user.create({
+        data: {
+          email: adminId,
+          passwordHash: adminHash,
+          name: 'AquaGo Owner',
+          phone: '+91 98765 00001',
+          role: 'ADMIN',
+        },
+      });
+      console.log('✓ Owner/Admin account created in database');
+    } else if (process.env.VITEST) {
+      await prisma.user.update({
+        where: { id: existingAdmin.id },
+        data: { email: adminId, name: 'AquaGo Owner', passwordHash: adminHash },
+      });
+      console.log('✓ Owner/Admin account synced from environment variables');
+    } else {
+      console.log('✓ Owner/Admin account already exists in database (preserving DB details)');
     }
-
-    await prisma.user.upsert({
-      where: { email: adminId },
-      update: {
-        name: 'AquaGo Owner',
-        role: 'ADMIN',
-        passwordHash: adminHash,
-      },
-      create: {
-        email: adminId,
-        passwordHash: adminHash,
-        name: 'AquaGo Owner',
-        phone: '+91 98765 00001',
-        role: 'ADMIN',
-      },
-    });
-    console.log('✓ Owner/Admin account synced from environment variables');
   } else {
     console.warn('⚠ ADMIN_ID or ADMIN_PASSWORD not set in .env; skipping admin seed.');
   }

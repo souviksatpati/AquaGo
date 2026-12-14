@@ -410,44 +410,56 @@ export class AuthService {
     return { user: user as DealerUser, token };
   }
 
-  // ─── ADMIN AUTH (Strict .env validation, constant-time, no Google login) ───
+  // ─── ADMIN AUTH (Database-first so Neon edits work, with .env bootstrap fallback) ───
   async loginAdmin(adminIdInput: string, password: string): Promise<{ user: AdminUser; token: string }> {
+    const trimmedInput = adminIdInput.trim();
+    const now = new Date().toISOString();
+
+    // 1. Check existing ADMIN account stored in Neon database first
+    let dbUser = await userRepo.findByEmail(trimmedInput.toLowerCase());
+    if (dbUser && dbUser.role === 'admin') {
+      if (!dbUser.passwordHash) {
+        throw new Error('Invalid credentials');
+      }
+      const dbPasswordMatches = await bcrypt.compare(password, dbUser.passwordHash);
+      if (!dbPasswordMatches) {
+        throw new Error('Invalid credentials');
+      }
+      await userRepo.update(dbUser.id, { lastLoginAt: now });
+      const token = this.generateToken(dbUser);
+      return { user: dbUser as AdminUser, token };
+    }
+
+    // If an ADMIN row already exists in the DB under a different email, reject mismatched email
+    const anyExistingAdmin = await prisma.user.findFirst({ where: { role: 'ADMIN' } });
+    if (anyExistingAdmin) {
+      throw new Error('Invalid credentials');
+    }
+
+    // 2. First-boot fallback when no ADMIN row exists in the database yet
     const expectedId = config.adminId;
     if (!expectedId || !startupAdminPasswordHashPromise) {
       throw new Error('Invalid credentials');
     }
-
-    const idMatches = constantTimeEquals(adminIdInput.trim(), expectedId);
+    const idMatches = constantTimeEquals(trimmedInput, expectedId);
     const startupHash = await startupAdminPasswordHashPromise;
     const envPasswordMatches = await bcrypt.compare(password, startupHash);
-
-    let dbUser = await userRepo.findByEmail(expectedId.toLowerCase());
-    let dbPasswordMatches = false;
-    if (dbUser && dbUser.role === 'admin' && dbUser.passwordHash) {
-      dbPasswordMatches = await bcrypt.compare(password, dbUser.passwordHash);
-    }
-
-    if (!idMatches || (!envPasswordMatches && !dbPasswordMatches)) {
+    if (!idMatches || !envPasswordMatches) {
       throw new Error('Invalid credentials');
     }
 
-    const now = new Date().toISOString();
-    if (!dbUser) {
-      const created = await userRepo.create({
-        id: `ADMIN-${Date.now().toString(36).toUpperCase()}`,
-        email: expectedId.toLowerCase(),
-        passwordHash: startupHash,
-        name: 'AquaGo Owner',
-        phone: '+91 98765 00001',
-        role: 'admin',
-        createdAt: now,
-        updatedAt: now,
-        lastLoginAt: now,
-      } as AdminUser);
-      dbUser = created;
-    } else {
-      await userRepo.update(dbUser.id, { lastLoginAt: now });
-    }
+    const phoneInUse = await prisma.user.findUnique({ where: { phone: '+91 98765 00001' } });
+    dbUser = await userRepo.create({
+      id: `ADMIN-${Date.now().toString(36).toUpperCase()}`,
+      email: expectedId.toLowerCase(),
+      passwordHash: startupHash,
+      name: 'AquaGo Owner',
+      phone: phoneInUse ? `+91 98765 ${String(Date.now()).slice(-5)}` : '+91 98765 00001',
+      role: 'admin',
+      createdAt: now,
+      updatedAt: now,
+      lastLoginAt: now,
+    } as AdminUser);
 
     const token = this.generateToken(dbUser);
     return { user: dbUser as AdminUser, token };

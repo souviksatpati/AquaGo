@@ -5,11 +5,10 @@
 import bcrypt from 'bcryptjs';
 import { prisma } from '../repositories/prisma/client.js';
 import { productRepo, userRepo, partnerRepo } from '../repositories/index.js';
+import { assertSafeTestDatabase } from '../utils/dbSafety.js';
 
 export async function runDemoSeed(): Promise<void> {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('DEMO_SEED_FORBIDDEN: Demo seed cannot be run in production environment.');
-  }
+  assertSafeTestDatabase('demoSeed');
 
   console.log('Seeding demo catalogue and test accounts...');
 

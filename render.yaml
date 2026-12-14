@@ -1,0 +1,85 @@
+services:
+  - type: web
+    name: aquago-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci --include=dev && npx prisma generate && npm run build
+    startCommand: npm run start:render
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: NODE_ENV
+        value: production
+      - key: TZ
+        value: Asia/Kolkata
+      - key: COOKIE_SAMESITE
+        value: lax
+      - key: STORAGE_DRIVER
+        value: database
+      - key: ACCESS_TOKEN_EXPIRES_IN
+        value: 15m
+      - key: SESSION_DAYS_CUSTOMER
+        value: "30"
+      - key: SESSION_DAYS_DEALER
+        value: "30"
+      - key: SESSION_DAYS_PARTNER
+        value: "30"
+      - key: SESSION_DAYS_ADMIN
+        value: "7"
+      - key: FRONTEND_URL
+        value: https://aquago-web.onrender.com
+      - key: BACKEND_URL
+        value: https://aquago-api.onrender.com
+      - key: JWT_SECRET
+        generateValue: true
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+  - type: web
+    name: aquago-web
+    runtime: static
+    rootDir: frontend
+    buildCommand: npm ci --include=dev && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: VITE_API_URL
+        value: /api/v1
+      - key: VITE_GOOGLE_AUTH_ENABLED
+        value: "false"
+    headers:
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: Referrer-Policy
+        value: strict-origin-when-cross-origin
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://aquago-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

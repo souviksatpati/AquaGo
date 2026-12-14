@@ -65,18 +65,19 @@ function setRoleSessionCookies(
   refreshToken: string,
   refreshMaxAgeMs?: number
 ) {
+  const cookieSecure = config.isProduction || config.cookieSameSite === 'none';
   res.cookie(`aquago_token_${roleSlug}`, accessToken, {
     httpOnly: true,
-    secure: config.isProduction,
-    sameSite: 'lax',
+    secure: cookieSecure,
+    sameSite: config.cookieSameSite,
     maxAge: 15 * 60 * 1000,
     path: '/',
   });
 
   res.cookie(REFRESH_COOKIE_NAMES[roleSlug], refreshToken, {
     httpOnly: true,
-    secure: config.isProduction,
-    sameSite: 'lax',
+    secure: cookieSecure,
+    sameSite: config.cookieSameSite,
     ...(refreshMaxAgeMs !== undefined ? { maxAge: refreshMaxAgeMs } : {}),
     path: '/',
   });
@@ -106,8 +107,8 @@ export class AuthController {
         {
           httpOnly: true,
           signed: true,
-          secure: config.isProduction,
-          sameSite: 'lax',
+          secure: config.isProduction || config.cookieSameSite === 'none',
+          sameSite: config.cookieSameSite,
           maxAge: 10 * 60 * 1000,
           path: '/',
         }

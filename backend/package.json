@@ -2,10 +2,15 @@
   "name": "aquago-backend",
   "version": "1.0.0",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
     "start": "node dist/index.js",
+    "start:render": "npx prisma migrate deploy && node dist/index.js",
+    "db:check": "tsx src/scripts/dbCheck.ts",
     "seed": "tsx src/seed/seed.ts",
     "seed:demo": "tsx src/seed/demoSeed.ts",
     "test": "vitest run",
@@ -32,6 +37,7 @@
     "multer": "^2.5.0",
     "nodemailer": "^10.6.1",
     "prisma": "^6.19.3",
+    "sharp": "^0.35.6",
     "zod": "^3.24.2"
   },
   "devDependencies": {

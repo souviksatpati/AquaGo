@@ -11,7 +11,7 @@ describe('AquaGo Production Foundation & Portals E2E Tests', () => {
   const customerEmail = `cust.${uniqueSuffix}@example.com`;
   const partner1Email = `part1.${uniqueSuffix}@example.com`;
   const partner2Email = `part2.${uniqueSuffix}@example.com`;
-  const adminId = process.env.ADMIN_ID || '';
+  const adminId = process.env.ADMIN_EMAIL || process.env.ADMIN_ID || '';
   const adminPassword = process.env.ADMIN_PASSWORD || '';
 
   let adminToken = '';

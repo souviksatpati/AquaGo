@@ -4,6 +4,7 @@ import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import path from 'path';
 import { config } from './config/index.js';
+import { pingDatabase } from './repositories/prisma/client.js';
 import { v1Router } from './routes/index.js';
 import { authRouter } from './routes/authRoutes.js';
 
@@ -21,18 +22,18 @@ app.use(
 app.use(
   cors({
     origin: (origin, callback) => {
+      if (!origin || origin === config.frontendUrl) {
+        callback(null, true);
+        return;
+      }
       if (
-        !origin ||
-        origin.startsWith('http://localhost') ||
-        origin.startsWith('http://127.0.0.1') ||
-        origin.endsWith('.trycloudflare.com') ||
-        origin.endsWith('.loca.lt') ||
-        origin === config.frontendUrl
+        !config.isProduction &&
+        (origin.startsWith('http://localhost') || origin.startsWith('http://127.0.0.1'))
       ) {
         callback(null, true);
-      } else {
-        callback(new Error('Not allowed by CORS'));
+        return;
       }
+      callback(new Error('Not allowed by CORS'));
     },
     credentials: true,
   })
@@ -42,9 +43,11 @@ app.use(cookieParser(config.sessionSecret));
 app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 
-// Static uploads directory for product images
-const uploadsDir = path.join(process.cwd(), 'uploads');
-app.use('/uploads', express.static(uploadsDir));
+// Local disk uploads fallback (development only when STORAGE_DRIVER=local)
+if (config.storageDriver === 'local') {
+  const uploadsDir = path.join(process.cwd(), 'uploads');
+  app.use('/uploads', express.static(uploadsDir));
+}
 
 // Request logging in development
 app.use((req, _res, next) => {
@@ -60,6 +63,14 @@ app.get('/', (_req, res) => {
 });
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok', uptime: Math.round(process.uptime()), timestamp: new Date().toISOString() });
+});
+app.get('/health/ready', async (_req, res) => {
+  try {
+    await pingDatabase();
+    res.json({ status: 'ready', db: 'ok', timestamp: new Date().toISOString() });
+  } catch {
+    res.status(503).json({ status: 'not_ready', db: 'unavailable', timestamp: new Date().toISOString() });
+  }
 });
 
 // Mount OAuth & Auth at /auth (for /auth/google/callback) and /api/v1

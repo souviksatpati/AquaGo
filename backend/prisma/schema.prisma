@@ -7,8 +7,9 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
 }
 
 // ─── ENUMS ───
@@ -204,6 +205,17 @@ model Product {
   priceHistory   ProductPriceHistory[]
 
   @@index([isActive])
+}
+
+model ProductImage {
+  id          String   @id @default(cuid())
+  data        Bytes
+  contentType String
+  sizeBytes   Int
+  sha256      String
+  createdAt   DateTime @default(now())
+
+  @@index([sha256])
 }
 
 model ProductPriceHistory {
