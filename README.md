@@ -1,38 +1,30 @@
-# AquaGo 💧 – Water Delivery Monorepo (3 Portals + Backend)
+# AquaGo 💧 – Water Delivery Monorepo (4 Portals + Backend)
 
-AquaGo is a full-featured, production-ready drinking water delivery platform built with **React 19 + TypeScript + Vite** (`frontend/`) and **Node.js + Express + TypeScript** (`backend/`).
+AquaGo is a mobile-first drinking water delivery platform built with **React 19 + TypeScript + Vite** (`frontend/`) and **Node.js + Express + TypeScript + Prisma + PostgreSQL (Neon)** (`backend/`).
 
 ---
 
-## 🏗️ Architecture & Three Strictly Separated Portals
+## 🏗️ Architecture & Four Role-Separated Portals
 
-The application enforces strict role isolation with independent browser sessions (`ago_session_customer`, `ago_session_partner`, `ago_session_admin`) stored in `localStorage`. You can run all three roles concurrently in separate tabs of the same browser!
+The application uses a single unified login at [`/login`](http://localhost:5173/login) (`?role=customer|dealer|partner|admin`) with independent per-role sessions in `localStorage` and HTTP-only refresh cookies.
 
 ### 1. 💧 Customer Portal (`/portal/*`)
-- **Login / Register**: [`/login/customer`](http://localhost:5173/login/customer) & [`/register/customer`](http://localhost:5173/register/customer)
-- **Features**: Place jar orders (20L, 10L, 5L), live order status tracker, 4-digit Delivery Verification Code display, subscriptions (daily/alternate/weekly), bills ledger, and profile management.
+- **Login / Sign Up**: `/login?role=customer`
+- **Features**: Mobile-first ordering, interactive delivery location & map pin picker, duplicate-address merging, live order tracking, 4-digit Delivery Verification Code, printable bills, and profile management.
 
-### 2. 🛵 Delivery Partner Portal (`/partner/*`)
-- **Login / Apply**: [`/login/partner`](http://localhost:5173/login/partner) & [`/register/partner`](http://localhost:5173/register/partner)
-- **Lifecycle**: Signup → Status is `pending` (waiting screen) → Admin review → Status `approved`.
-- **Features**: Mobile-first dispatch UI, online/offline availability switch, Accept available nearby orders, change order status (`Picked Up` → `Out for Delivery`), enter the customer's **4-digit Delivery Code** and count of empty jars collected to complete delivery, record delivery issues, van inventory tracking (filled vs empty jars), and daily commission earnings with cash-in-hand counter.
+### 2. 🏢 Dealer Portal (`/dealer/*`)
+- **Login / Sign Up**: `/login?role=dealer`
+- **Lifecycle**: Sign up with business & contact details → `PENDING` (waiting for owner approval; rejected dealers see the reason and can re-apply) → `APPROVED`.
+- **Features**: Wholesale dealer pricing, bulk ordering, automatic partner assignment, printable bills, and saved delivery addresses.
 
-### 3. 🛡️ Operations Admin Console (`/admin/*`)
-- **Login**: [`/login/admin`](http://localhost:5173/login/admin)
-- **Features**: Live metrics, order dispatch and assignment, customer directory, **Partner Applications Review** (Approve / Reject with reason / Suspend / Reactivate), and **Warehouse Stock Control** (`/admin/stock`: stock cannot go below zero, issue stock to partner van, receive empties, record damaged jars, full audit movements log).
+### 3. 🛵 Delivery Partner Portal (`/partner/*`)
+- **Login / Sign Up**: `/login?role=partner`
+- **Lifecycle**: Sign up (full name, mobile, email, home address, optional GPS pin) → `PENDING` (waiting screen with automatic 10-second approval polling; rejected partners see the reason and can re-apply) → `APPROVED`.
+- **Features**: Online/offline availability toggle, assigned order details (customer or dealer business name, contact mobile, directions), status updates (`Accepted` → `Out for Delivery` → `Delivered`), and profile management.
 
----
-
-## 🔑 Demo Credentials (No Pre-filled Inputs)
-
-Input fields start blank by default. If `VITE_DEMO_MODE=true` is set in `.env`, demo hints appear on the auth cards:
-
-| Role | Portal URL | Email | Password | Status / Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| **Admin** | [`/login/admin`](http://localhost:5173/login/admin) | `admin@aquago.in` | `admin` | Full operations access |
-| **Approved Partner** | [`/login/partner`](http://localhost:5173/login/partner) | `sujoy@aquago.in` | `partner123` | Approved driver with active van |
-| **Pending Partner** | [`/login/partner`](http://localhost:5173/login/partner) | `bikash@aquago.in` | `partner123` | Shows Application Under Review screen |
-| **Customer** | [`/login/customer`](http://localhost:5173/login/customer) | `customer@aquago.in` | `user123` | Sarenga resident with order history |
+### 4. 🛡️ Owner Console (`/admin/*`)
+- **Login**: `/login?role=admin` (Owner credentials configured via environment variables / seeded into PostgreSQL).
+- **Features**: Operations Overview with IST date-range filters & print view, Orders & manual assignment, Inventory & Stock movements, Products & Pricing (with database-backed WebP image storage), Dealer Pricing, Dealer & Partner Fleet approvals (Approve / Reject with reason / Suspend / Reactivate), Payments & Bills, and Site Settings.
 
 ---
 
@@ -50,11 +42,15 @@ npm run dev
 - **Frontend**: [http://localhost:5173](http://localhost:5173)
 - **Backend API**: [http://localhost:5000/api/v1](http://localhost:5000/api/v1)
 
-### Run Automated Backend Tests
-```bash
-npm test
-```
-Runs Vitest tests verifying role isolation, partner lifecycle guards, delivery code verification, and stock integrity.
+### Run Automated Tests
+- **Backend Vitest suite** (runs against the isolated `test` PostgreSQL schema):
+  ```bash
+  cd backend && npm test
+  ```
+- **Frontend Playwright mobile-first E2E & contrast tests**:
+  ```bash
+  cd frontend && npx playwright test
+  ```
 
 ### Build Monorepo (Typecheck + Bundling)
 ```bash
@@ -64,15 +60,16 @@ Compiles both frontend (`tsc -b && vite build`) and backend (`tsc`).
 
 ---
 
-## 🗄️ Database Management (PostgreSQL + Prisma)
+## 🗄️ Database & Deployment (Neon PostgreSQL + Render)
 
-AquaGo uses PostgreSQL with Prisma ORM. For detailed documentation, model definitions, and deployment guides, see [docs/DATABASE.md](docs/DATABASE.md).
+AquaGo uses **Neon PostgreSQL** with Prisma ORM (`DATABASE_URL` pooled for runtime, `DIRECT_URL` direct for migrations) and stores product photos in PostgreSQL (`ProductImage`) for ephemeral cloud hosts.
 
-Quick Database Scripts:
+- Deployment guide: [docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md)
+- Blueprint config: [render.yaml](render.yaml)
+
+Quick Database Scripts (run inside `backend/`):
 ```bash
-npm run db:migrate   # Run migrations in development (prisma migrate dev)
-npm run db:generate  # Generate Prisma client
-npm run db:seed      # Seed admin, customers, partners, inventory, and sample orders
-npm run db:studio    # Open visual Prisma Studio dashboard at http://localhost:5555
-npm run db:reset     # Reset dev database
+npm run db:check     # Verify Neon database connectivity
+npx prisma generate  # Generate Prisma client
+npx prisma migrate deploy # Apply migrations safely without data loss
 ```
