@@ -199,14 +199,34 @@ export class AuthService {
     city?: string;
     pincode?: string;
   }): Promise<{ user: CustomerUser; token: string }> {
-    const existing = await userRepo.findByEmail(data.email);
+    const cleanEmail = data.email.toLowerCase().trim();
+    const cleanPhone = data.phone.trim();
+
+    const existing = await userRepo.findByEmail(cleanEmail);
     if (existing) {
-      throw new Error('An account with this email address or phone already exists.');
+      const err: any = new Error('This email address is already registered.');
+      err.statusCode = 409;
+      err.fieldErrors = { email: 'This email address is already registered.' };
+      throw err;
+    }
+
+    if (cleanPhone) {
+      const existingPhone = await prisma.user.findUnique({ where: { phone: cleanPhone } });
+      if (existingPhone) {
+        const err: any = new Error('This mobile number is already registered.');
+        err.statusCode = 409;
+        err.fieldErrors = { phone: 'This mobile number is already registered.' };
+        throw err;
+      }
     }
 
     if (data.password) {
       const check = validateStrongPassword(data.password);
-      if (!check.valid) throw new Error(check.message);
+      if (!check.valid) {
+        const err: any = new Error(check.message);
+        err.fieldErrors = { password: check.message };
+        throw err;
+      }
     }
 
     const passwordHash = data.password ? await bcrypt.hash(data.password, 10) : '';
@@ -275,9 +295,9 @@ export class AuthService {
     const cleanPhone = data.phone.trim();
     const cleanAddress = (data.homeAddress || data.address || '').trim();
 
-    if (cleanAddress.length < 4) {
-      const err: any = new Error('Please enter your complete home address.');
-      err.fieldErrors = { homeAddress: 'Please enter your complete home address.' };
+    if (cleanAddress.length < 10) {
+      const err: any = new Error('Please enter your complete home address (at least 10 characters).');
+      err.fieldErrors = { homeAddress: 'Please enter your complete home address (at least 10 characters).' };
       throw err;
     }
 
@@ -386,13 +406,38 @@ export class AuthService {
     businessAddress: string;
     gstin?: string;
   }): Promise<{ user: DealerUser; token: string }> {
-    const existing = await userRepo.findByEmail(data.email);
+    const cleanEmail = data.email.toLowerCase().trim();
+    const cleanPhone = data.mobile.trim();
+    const cleanAddress = data.businessAddress.trim();
+
+    if (cleanAddress.length < 10) {
+      const err: any = new Error('Please enter your complete business address (at least 10 characters).');
+      err.fieldErrors = { businessAddress: 'Please enter your complete business address (at least 10 characters).' };
+      throw err;
+    }
+
+    const existing = await userRepo.findByEmail(cleanEmail);
     if (existing) {
-      throw new Error('An account with this email address or phone already exists.');
+      const err: any = new Error('This email address is already registered.');
+      err.statusCode = 409;
+      err.fieldErrors = { email: 'This email address is already registered.' };
+      throw err;
+    }
+
+    const existingPhone = await prisma.user.findUnique({ where: { phone: cleanPhone } });
+    if (existingPhone) {
+      const err: any = new Error('This mobile number is already registered.');
+      err.statusCode = 409;
+      err.fieldErrors = { phone: 'This mobile number is already registered.' };
+      throw err;
     }
 
     const check = validateStrongPassword(data.password);
-    if (!check.valid) throw new Error(check.message);
+    if (!check.valid) {
+      const err: any = new Error(check.message);
+      err.fieldErrors = { password: check.message };
+      throw err;
+    }
 
     const settings = await settingsRepo.getSettings();
     const initialStatus = settings.autoApproveDealers ? 'APPROVED' : 'PENDING';

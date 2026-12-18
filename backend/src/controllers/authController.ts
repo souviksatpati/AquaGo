@@ -88,6 +88,27 @@ function clearRoleCookies(res: Response, roleSlug: SessionRoleSlug) {
   res.clearCookie(REFRESH_COOKIE_NAMES[roleSlug], { path: '/' });
 }
 
+function sendRegistrationError(res: Response, err: any, fallbackMessage: string) {
+  if (err instanceof z.ZodError) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of err.issues) {
+      const key = String(issue.path[0] || 'form');
+      if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+    }
+    res.status(400).json({
+      error: err.issues[0]?.message || 'Please check your registration details.',
+      fieldErrors,
+    });
+    return;
+  }
+  res.status(err?.statusCode || 400).json({
+    error: err?.message || fallbackMessage,
+    ...(err?.fieldErrors ? { fieldErrors: err.fieldErrors } : {}),
+  });
+}
+
+let lastNominatimCallAt = 0;
+
 export class AuthController {
   // ─── GOOGLE OAUTH 2.0 AUTHORIZATION CODE FLOW (Customer & Partner only) ───
   async startGoogleOAuth(req: Request, res: Response): Promise<void> {
@@ -179,10 +200,16 @@ export class AuthController {
   async registerCustomer(req: Request, res: Response): Promise<void> {
     try {
       const schema = z.object({
-        email: z.string().email(),
-        password: z.string().min(8),
-        name: z.string().min(2),
-        phone: z.string().min(10),
+        email: z.string().trim().email('Please enter a valid email address.'),
+        password: z.string().min(8, 'Password must be at least 8 characters.'),
+        name: z.string().trim().min(2, 'Full name must be at least 2 characters.'),
+        phone: z
+          .string()
+          .trim()
+          .refine(
+            (v) => v.replace(/\D/g, '').length >= 10 && v.replace(/\D/g, '').length <= 15,
+            'Please enter a valid 10-digit mobile number.'
+          ),
         address: z.string().optional(),
         city: z.string().optional(),
         pincode: z.string().optional(),
@@ -199,7 +226,7 @@ export class AuthController {
       setRoleSessionCookies(res, 'customer', result.token, sessionInfo.rawToken, sessionInfo.maxAgeMs);
       res.status(201).json({ message: 'Customer registered successfully', ...result });
     } catch (err: any) {
-      res.status(400).json({ error: err.message || 'Registration failed' });
+      sendRegistrationError(res, err, 'Registration failed');
     }
   }
 
@@ -239,12 +266,18 @@ export class AuthController {
   async registerDealer(req: Request, res: Response): Promise<void> {
     try {
       const schema = z.object({
-        email: z.string().email(),
-        password: z.string().min(8),
-        businessName: z.string().min(2),
-        contactName: z.string().min(2),
-        mobile: z.string().min(10),
-        businessAddress: z.string().min(5),
+        email: z.string().trim().email('Please enter a valid email address.'),
+        password: z.string().min(8, 'Password must be at least 8 characters.'),
+        businessName: z.string().trim().min(2, 'Business name must be at least 2 characters.'),
+        contactName: z.string().trim().min(2, 'Contact name must be at least 2 characters.'),
+        mobile: z
+          .string()
+          .trim()
+          .refine(
+            (v) => v.replace(/\D/g, '').length >= 10 && v.replace(/\D/g, '').length <= 15,
+            'Please enter a valid 10-digit mobile number.'
+          ),
+        businessAddress: z.string().trim().min(10, 'Please enter your complete business address (at least 10 characters).'),
         gstin: z.string().optional(),
         keepMeSignedIn: z.boolean().optional(),
       });
@@ -266,7 +299,7 @@ export class AuthController {
         ...result,
       });
     } catch (err: any) {
-      res.status(400).json({ error: err.message || 'Dealer registration failed' });
+      sendRegistrationError(res, err, 'Dealer registration failed');
     }
   }
 
@@ -337,22 +370,62 @@ export class AuthController {
         ...result,
       });
     } catch (err: any) {
-      if (err instanceof z.ZodError) {
-        const fieldErrors: Record<string, string> = {};
-        for (const issue of err.issues) {
-          const key = String(issue.path[0] || 'form');
-          if (!fieldErrors[key]) fieldErrors[key] = issue.message;
-        }
-        res.status(400).json({
-          error: err.issues[0]?.message || 'Please check your registration details.',
-          fieldErrors,
-        });
+      sendRegistrationError(res, err, 'Partner registration failed');
+    }
+  }
+
+  async reverseGeocode(req: Request, res: Response): Promise<void> {
+    const lat = Number(req.query.lat);
+    const lng = Number(req.query.lng);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      res.status(400).json({ error: 'Invalid coordinates.' });
+      return;
+    }
+
+    const now = Date.now();
+    if (now - lastNominatimCallAt < 1000) {
+      res.status(429).json({ error: 'Rate limit exceeded. Please try again in a moment.' });
+      return;
+    }
+    lastNominatimCallAt = now;
+
+    try {
+      const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`;
+      const upstream = await fetch(url, {
+        headers: {
+          'User-Agent': 'AquaGo/1.0 (https://aquaflo.vercel.app)',
+          Accept: 'application/json',
+        },
+        signal: AbortSignal.timeout(5000),
+      });
+
+      if (!upstream.ok) {
+        res.status(502).json({ error: 'Reverse geocoding unavailable.' });
         return;
       }
-      res.status(err?.statusCode || 400).json({
-        error: err.message || 'Partner registration failed',
-        ...(err?.fieldErrors ? { fieldErrors: err.fieldErrors } : {}),
-      });
+
+      const data = (await upstream.json()) as {
+        display_name?: string;
+        address?: Record<string, string | undefined>;
+      };
+
+      const parts = [
+        data.address?.house_number,
+        data.address?.road || data.address?.neighbourhood || data.address?.suburb,
+        data.address?.village || data.address?.town || data.address?.city || data.address?.state_district,
+        data.address?.state,
+        data.address?.postcode,
+      ].filter(Boolean);
+
+      const address = (data.display_name || parts.join(', ')).trim();
+      if (!address) {
+        res.status(404).json({ error: 'Could not determine address for this location.' });
+        return;
+      }
+
+      res.json({ address, displayName: data.display_name });
+    } catch {
+      res.status(504).json({ error: 'Reverse geocoding timed out.' });
     }
   }
 

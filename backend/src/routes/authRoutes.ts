@@ -50,6 +50,9 @@ authRouter.post('/dealer/login', authLimiter, (req, res) => authController.login
 authRouter.post('/partner/register', authLimiter, (req, res) => authController.registerPartner(req, res));
 authRouter.post('/partner/login', authLimiter, (req, res) => authController.loginPartner(req, res));
 
+// Reverse Geocoding (Nominatim proxy with User-Agent & 1 req/s throttle)
+authRouter.get('/reverse-geocode', (req, res) => authController.reverseGeocode(req, res));
+
 // Admin (Owner)
 authRouter.post('/admin/login', adminLoginLimiter, (req, res) => authController.loginAdmin(req, res));
 

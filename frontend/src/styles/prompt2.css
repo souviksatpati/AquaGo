@@ -407,6 +407,7 @@ a.water-primary-btn,
 /* ─── SWIPE TO LOG IN ─── */
 .swipe-submit-wrap {
   margin-top: 0.25rem;
+  padding-bottom: 16px;
 }
 
 .swipe-track {
@@ -420,7 +421,7 @@ a.water-primary-btn,
   justify-content: center;
   overflow: hidden;
   user-select: none;
-  touch-action: none;
+  touch-action: pan-y;
 }
 
 [data-theme="dark"] .swipe-track {
@@ -1671,18 +1672,85 @@ a.water-primary-btn,
   box-shadow: none !important;
 }
 
+.swipe-fallback-btn {
+  display: flex !important;
+  justify-content: center;
+  width: 100%;
+  margin-top: 0.45rem;
+  min-height: 44px !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  color: var(--primary-dark) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+[data-theme="dark"] .swipe-fallback-btn {
+  color: var(--primary-light) !important;
+}
+
+.unified-validation-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: var(--radius-sm);
+  background: rgba(220, 38, 38, 0.08);
+  border: 1px solid rgba(220, 38, 38, 0.25);
+  color: #b91c1c;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+[data-theme="dark"] .unified-validation-summary {
+  background: rgba(248, 113, 113, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+  color: #fecaca;
+}
+
+.unified-loc-hint {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.82rem;
+  color: var(--primary-dark);
+  font-weight: 500;
+}
+
+[data-theme="dark"] .unified-loc-hint {
+  color: var(--primary-light);
+}
+
 .unified-auth-sheet {
   background: var(--surface);
-  padding: 1rem 1.15rem;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.75rem;
+  overflow: hidden;
   animation: unifiedSheetFade 0.22s ease;
 }
 
-.unified-auth-sheet--signup {
-  max-height: calc(100dvh - 255px);
+.unified-sheet-header {
+  flex-shrink: 0;
+  padding: 0.85rem 1.15rem 0.5rem;
+  background: var(--surface);
+}
+
+.unified-sheet-body {
+  flex: 1 1 auto;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.45rem 1.15rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.unified-auth-sheet--signup .unified-sheet-body {
+  max-height: calc(var(--auth-vp-height, 100dvh) - 295px);
+}
+
+.unified-auth-sheet:not(.unified-auth-sheet--signup) .unified-sheet-body {
+  max-height: calc(var(--auth-vp-height, 100dvh) - 250px);
 }
 
 @keyframes unifiedSheetFade {

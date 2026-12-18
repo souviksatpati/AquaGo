@@ -5,8 +5,7 @@ import { Button } from '../ui';
 interface SwipeToLoginProps {
   label?: string;
   loadingLabel?: string;
-  disabled?: boolean;
-  disabledHint?: string;
+  fallbackLabel?: string;
   loading?: boolean;
   errorTrigger?: number;
   onSubmit: () => void | Promise<void>;
@@ -15,8 +14,7 @@ interface SwipeToLoginProps {
 export default function SwipeToLogin({
   label = 'Swipe to log in',
   loadingLabel = 'Signing in…',
-  disabled = false,
-  disabledHint = 'Enter valid details to continue',
+  fallbackLabel = 'Trouble swiping? Tap here to log in',
   loading = false,
   errorTrigger = 0,
   onSubmit,
@@ -28,6 +26,7 @@ export default function SwipeToLogin({
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const startXRef = useRef(0);
   const maxTravelRef = useRef(0);
+  const submittedRef = useRef(false);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -40,6 +39,7 @@ export default function SwipeToLogin({
 
   useEffect(() => {
     if (errorTrigger > 0) {
+      submittedRef.current = false;
       setProgress(0);
       setDragging(false);
       setShaking(true);
@@ -49,13 +49,24 @@ export default function SwipeToLogin({
   }, [errorTrigger]);
 
   useEffect(() => {
-    if (!loading && progress >= 0.85) {
-      setProgress(0);
+    if (!loading) {
+      submittedRef.current = false;
+      if (progress >= 0.85) {
+        setProgress(0);
+      }
     }
   }, [loading]);
 
+  const triggerSubmit = () => {
+    if (loading || submittedRef.current) return;
+    submittedRef.current = true;
+    Promise.resolve(onSubmit()).finally(() => {
+      submittedRef.current = false;
+    });
+  };
+
   const handlePointerDown = (e: PointerEvent<HTMLDivElement>) => {
-    if (disabled || loading) return;
+    if (loading) return;
     const track = trackRef.current;
     if (!track) return;
     const rect = track.getBoundingClientRect();
@@ -63,11 +74,15 @@ export default function SwipeToLogin({
     maxTravelRef.current = Math.max(1, rect.width - handleSize - 8);
     startXRef.current = e.clientX - progress * maxTravelRef.current;
     setDragging(true);
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {
+      // synthetic pointer events in tests may not support pointer capture
+    }
   };
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>) => {
-    if (!dragging || disabled || loading) return;
+    if (!dragging || loading) return;
     const delta = e.clientX - startXRef.current;
     const next = Math.min(1, Math.max(0, delta / maxTravelRef.current));
     setProgress(next);
@@ -78,18 +93,18 @@ export default function SwipeToLogin({
     setDragging(false);
     if (progress >= 0.85) {
       setProgress(1);
-      onSubmit();
+      triggerSubmit();
     } else {
       setProgress(0);
     }
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (disabled || loading) return;
+    if (loading) return;
     if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') {
       e.preventDefault();
       setProgress(1);
-      onSubmit();
+      triggerSubmit();
     }
   };
 
@@ -101,15 +116,14 @@ export default function SwipeToLogin({
           variant="primary"
           fullWidth
           className={`swipe-plain-btn ${shaking ? 'shake' : ''}`}
-          disabled={disabled}
           loading={loading}
           onClick={(e) => {
             e.preventDefault();
-            if (!disabled && !loading) onSubmit();
+            triggerSubmit();
           }}
           rightIcon={<ArrowRight size={18} />}
         >
-          {loading ? loadingLabel : disabled ? disabledHint : label}
+          {loading ? loadingLabel : label}
         </Button>
       </div>
     );
@@ -121,8 +135,8 @@ export default function SwipeToLogin({
     <div className="swipe-submit-wrap">
       <div
         ref={trackRef}
-        className={`swipe-track ${disabled ? 'is-disabled' : ''} ${loading ? 'is-loading' : ''} ${shaking ? 'shake' : ''}`}
-        aria-disabled={disabled || loading}
+        className={`swipe-track ${loading ? 'is-loading' : ''} ${shaking ? 'shake' : ''}`}
+        aria-busy={loading}
       >
         <div
           className="swipe-fill"
@@ -130,14 +144,14 @@ export default function SwipeToLogin({
         />
 
         <span className="swipe-track-label">
-          {loading ? loadingLabel : disabled ? disabledHint : label}
+          {loading ? loadingLabel : label}
         </span>
 
         <div
           role="button"
-          tabIndex={disabled || loading ? -1 : 0}
+          tabIndex={loading ? -1 : 0}
           aria-label={label}
-          aria-disabled={disabled || loading}
+          aria-disabled={loading}
           className={`swipe-handle ${dragging ? 'is-dragging' : ''}`}
           style={{ transform: `translateX(${loading ? 'calc(100% - 4px)' : `${handleLeftPx}px`})` }}
           onPointerDown={handlePointerDown}
@@ -149,6 +163,17 @@ export default function SwipeToLogin({
           {loading ? <Loader2 size={20} className="spin-icon" /> : <ArrowRight size={20} />}
         </div>
       </div>
+
+      <Button
+        type="button"
+        variant="ghost"
+        size="sm"
+        className="swipe-fallback-btn"
+        disabled={loading}
+        onClick={triggerSubmit}
+      >
+        {fallbackLabel}
+      </Button>
     </div>
   );
 }

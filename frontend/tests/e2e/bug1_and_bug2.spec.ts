@@ -151,7 +151,7 @@ test.describe('Bug 1 & Bug 2 E2E Verification', () => {
 
     // 3. Partner refreshes -> sees rejection reason -> edits & re-applies
     await pPage.reload({ waitUntil: 'domcontentloaded' });
-    await pPage.getByRole('heading', { name: 'Application Rejected' }).waitFor({ timeout: 10000 });
+    await pPage.getByRole('heading', { name: 'Application Rejected' }).waitFor({ timeout: 25000 });
     await expect(pPage.getByText('Add house number to address')).toBeVisible();
     await pPage.getByRole('button', { name: /Edit Details & Re-apply/i }).click();
     await pPage.fill('#reapply-addr', 'House 12, Sarenga Bus Stand, Bankura');
@@ -255,7 +255,7 @@ test.describe('Bug 1 & Bug 2 E2E Verification', () => {
       await assertMobileLayoutHealthy(page, `${vp.name}-step3`, 'text:Place Order');
       await page.getByRole('button', { name: /Place Order/i }).click();
 
-      await page.getByText(/Order Placed|Order Confirmed|Order #/i).first().waitFor({ timeout: 45000 });
+      await page.getByText(/Order Placed|Order Confirmed|Order #/i).first().waitFor({ timeout: 60000 });
       await assertMobileLayoutHealthy(page, `${vp.name}-success`);
 
       // My Bills

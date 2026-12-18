@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react';
+import { useState, useEffect, useRef, type FormEvent, type FocusEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Droplets,
@@ -26,6 +26,10 @@ import SwipeToLogin from '../../components/auth/SwipeToLogin';
 import { evaluatePasswordStrength } from '../../components/auth/WaterAuthShell';
 import { Button } from '../../components/ui';
 import OceanWaves from '../../components/OceanWaves';
+import {
+  validateUnifiedAuthForm,
+  reverseGeocodeCoordinates,
+} from '../../utils/authValidation';
 import type { NotificationType } from '../../types';
 
 export type UnifiedRole = 'customer' | 'dealer' | 'partner' | 'admin';
@@ -143,18 +147,33 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
   const [homeLat, setHomeLat] = useState<number | undefined>(undefined);
   const [homeLng, setHomeLng] = useState<number | undefined>(undefined);
   const [locLoading, setLocLoading] = useState(false);
+  const [locFallbackHint, setLocFallbackHint] = useState('');
   const [gstin, setGstin] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [validationSummary, setValidationSummary] = useState('');
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorTrigger, setErrorTrigger] = useState(0);
+  const [vpHeight, setVpHeight] = useState<number | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const addrInputRef = useRef<HTMLInputElement>(null);
   const [pendingApprovalInfo, setPendingApprovalInfo] = useState<{
     role: 'dealer' | 'partner';
     title: string;
     message: string;
   } | null>(null);
+
+  // Track mobile virtual keyboard height via visualViewport
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const updateHeight = () => setVpHeight(Math.round(vv.height));
+    updateHeight();
+    vv.addEventListener('resize', updateHeight);
+    return () => vv.removeEventListener('resize', updateHeight);
+  }, []);
 
   // Sync URL role changes (e.g., browser back/forward or redirect)
   useEffect(() => {
@@ -167,7 +186,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
 
   // Redirect if active role already has a valid session
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || pendingApprovalInfo) return;
     if (role === 'customer' && customer && customerToken) {
       navigate('/portal', { replace: true });
     } else if (role === 'dealer' && dealer && dealerToken) {
@@ -177,7 +196,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
     } else if (role === 'admin' && admin && adminToken) {
       navigate('/admin', { replace: true });
     }
-  }, [isLoading, role, customer, customerToken, dealer, dealerToken, partner, partnerToken, admin, adminToken, navigate]);
+  }, [isLoading, pendingApprovalInfo, role, customer, customerToken, dealer, dealerToken, partner, partnerToken, admin, adminToken, navigate]);
 
   const handleSelectRole = (nextRole: UnifiedRole) => {
     if (nextRole === role) return;
@@ -195,7 +214,9 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
     }
     setSearchParams(nextParams, { replace: true });
     setErrorMsg('');
+    setValidationSummary('');
     setFieldErrors({});
+    setLocFallbackHint('');
     setPassword('');
     setConfirmPassword('');
     setPendingApprovalInfo(null);
@@ -205,7 +226,9 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
     if (role === 'admin' && nextMode === 'signup') return;
     setMode(nextMode);
     setErrorMsg('');
+    setValidationSummary('');
     setFieldErrors({});
+    setLocFallbackHint('');
     setPendingApprovalInfo(null);
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('role', role);
@@ -216,81 +239,102 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
 
   const pwStrength = evaluatePasswordStrength(password);
 
-  const isLoginValid = identifier.trim().length >= 3 && password.length >= 1;
-  const isCustomerSignupValid =
-    name.trim().length >= 2 &&
-    mobile.trim().length >= 10 &&
-    email.trim().includes('@') &&
-    password.length >= 8 &&
-    password === confirmPassword;
-  const isDealerSignupValid =
-    businessName.trim().length >= 2 &&
-    contactName.trim().length >= 2 &&
-    mobile.trim().length >= 10 &&
-    email.trim().includes('@') &&
-    address.trim().length >= 4 &&
-    password.length >= 8;
-  const mobileDigits = mobile.replace(/\D/g, '');
-  const isPartnerSignupValid =
-    name.trim().length >= 2 &&
-    mobileDigits.length >= 10 &&
-    mobileDigits.length <= 15 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
-    address.trim().length >= 4 &&
-    password.length >= 8 &&
-    password === confirmPassword;
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+    setValidationSummary('');
+  };
 
-  const isFormValid =
-    mode === 'login'
-      ? isLoginValid
-      : role === 'customer'
-      ? isCustomerSignupValid
-      : role === 'dealer'
-      ? isDealerSignupValid
-      : role === 'partner'
-      ? isPartnerSignupValid
-      : false;
-
-  const handleCapturePartnerLocation = () => {
+  const handleCaptureLocation = () => {
     if (!navigator.geolocation) {
       onNotify?.('Location is not supported by your browser.', 'warning');
       return;
     }
     setLocLoading(true);
+    setLocFallbackHint('');
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setHomeLat(pos.coords.latitude);
-        setHomeLng(pos.coords.longitude);
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setHomeLat(lat);
+        setHomeLng(lng);
+
+        const resolvedAddress = await reverseGeocodeCoordinates(lat, lng);
         setLocLoading(false);
-        onNotify?.('Current location pinned!', 'success');
+
+        if (resolvedAddress) {
+          setAddress(resolvedAddress);
+          clearFieldError(role === 'dealer' ? 'businessAddress' : 'homeAddress');
+          setLocFallbackHint('');
+          onNotify?.('Location pinned and address filled!', 'success');
+        } else {
+          setLocFallbackHint('We pinned your location. Please also type your address.');
+          setTimeout(() => addrInputRef.current?.focus(), 50);
+          onNotify?.('Location pinned! Please type your address below.', 'info');
+        }
       },
       () => {
         setLocLoading(false);
-        onNotify?.('Location access denied. You can still sign up with your home address.', 'info');
+        onNotify?.('Location access denied. You can still sign up by typing your address.', 'info');
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
   };
 
+  const focusFirstInvalidField = (orderedFields: string[]) => {
+    const firstKey = orderedFields[0];
+    if (!firstKey || !formRef.current) return;
+    const inputEl = formRef.current.querySelector<HTMLInputElement>(
+      `[data-field="${firstKey}"] input, input[data-field="${firstKey}"]`
+    );
+    if (inputEl) {
+      inputEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      setTimeout(() => inputEl.focus(), 80);
+    }
+  };
+
+  const handleFormFocusCapture = (e: FocusEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement;
+    if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
+      setTimeout(() => {
+        target.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 120);
+    }
+  };
+
   const handleSubmit = async (e?: FormEvent) => {
     if (e) e.preventDefault();
-    if (!isFormValid || loading) {
-      if (mode === 'signup' && role === 'partner') {
-        const nextFieldErrors: Record<string, string> = {};
-        if (name.trim().length < 2) nextFieldErrors.name = 'Full name must be at least 2 characters.';
-        if (mobileDigits.length < 10 || mobileDigits.length > 15) nextFieldErrors.phone = 'Please enter a valid 10-digit mobile number.';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nextFieldErrors.email = 'Please enter a valid email address.';
-        if (address.trim().length < 4) nextFieldErrors.homeAddress = 'Please enter your complete home address.';
-        if (password.length < 8) nextFieldErrors.password = 'Password must be at least 8 characters.';
-        if (confirmPassword !== password) nextFieldErrors.confirmPassword = 'Passwords do not match.';
-        setFieldErrors(nextFieldErrors);
-        setErrorMsg(Object.values(nextFieldErrors)[0] || 'Please fix the highlighted fields.');
-      }
+    if (loading) return;
+
+    const validation = validateUnifiedAuthForm({
+      role,
+      mode,
+      identifier,
+      password,
+      confirmPassword,
+      name,
+      businessName,
+      contactName,
+      mobile,
+      email,
+      address,
+    });
+
+    if (!validation.valid) {
+      setFieldErrors(validation.fieldErrors);
+      setValidationSummary(validation.summary);
+      setErrorMsg('');
       setErrorTrigger((n) => n + 1);
+      focusFirstInvalidField(validation.orderedFields);
       return;
     }
 
     setErrorMsg('');
+    setValidationSummary('');
     setFieldErrors({});
     setLoading(true);
     try {
@@ -340,7 +384,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
           });
           setPendingApprovalInfo({
             role: 'dealer',
-            title: 'Waiting for owner approval',
+            title: 'Application received. Waiting for owner approval',
             message: `Thank you, ${businessName.trim()}! Your dealer registration has been submitted and is waiting for owner approval.`,
           });
           onNotify?.('Dealer application submitted for owner approval.', 'info');
@@ -357,7 +401,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
           });
           setPendingApprovalInfo({
             role: 'partner',
-            title: 'Waiting for owner approval',
+            title: 'Application received. Waiting for owner approval',
             message: `Thank you, ${name.trim()}! Your delivery partner application is waiting for owner approval.`,
           });
           onNotify?.('Partner application submitted for approval.', 'info');
@@ -377,7 +421,10 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
   const meta = ROLE_META[role];
 
   return (
-    <div className={`water-auth-page unified-auth-page role-accent-${role}`}>
+    <div
+      className={`water-auth-page unified-auth-page role-accent-${role}`}
+      style={vpHeight ? ({ '--auth-vp-height': `${vpHeight}px` } as React.CSSProperties) : undefined}
+    >
       {/* Animated water background */}
       <div className="water-auth-bg" aria-hidden="true">
         <div className="water-ripple ripple-1" />
@@ -476,34 +523,37 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
               </div>
             ) : (
               <>
-                {/* Log In | Sign Up Toggle */}
+                {/* Log In | Sign Up Toggle (pinned above scroll area) */}
                 {meta.supportsSignup && (
-                  <div className="unified-mode-switch" role="tablist" aria-label="Auth Mode">
-                    <Button
-                      role="tab"
-                      aria-selected={mode === 'login'}
-                      variant={mode === 'login' ? 'primary' : 'ghost'}
-                      size="sm"
-                      className={`unified-mode-btn ${mode === 'login' ? 'is-active' : ''}`}
-                      onClick={() => handleSwitchMode('login')}
-                      fullWidth
-                    >
-                      Log In
-                    </Button>
-                    <Button
-                      role="tab"
-                      aria-selected={mode === 'signup'}
-                      variant={mode === 'signup' ? 'primary' : 'ghost'}
-                      size="sm"
-                      className={`unified-mode-btn ${mode === 'signup' ? 'is-active' : ''}`}
-                      onClick={() => handleSwitchMode('signup')}
-                      fullWidth
-                    >
-                      Sign Up
-                    </Button>
+                  <div className="unified-sheet-header">
+                    <div className="unified-mode-switch" role="tablist" aria-label="Auth Mode">
+                      <Button
+                        role="tab"
+                        aria-selected={mode === 'login'}
+                        variant={mode === 'login' ? 'primary' : 'ghost'}
+                        size="sm"
+                        className={`unified-mode-btn ${mode === 'login' ? 'is-active' : ''}`}
+                        onClick={() => handleSwitchMode('login')}
+                        fullWidth
+                      >
+                        Log In
+                      </Button>
+                      <Button
+                        role="tab"
+                        aria-selected={mode === 'signup'}
+                        variant={mode === 'signup' ? 'primary' : 'ghost'}
+                        size="sm"
+                        className={`unified-mode-btn ${mode === 'signup' ? 'is-active' : ''}`}
+                        onClick={() => handleSwitchMode('signup')}
+                        fullWidth
+                      >
+                        Sign Up
+                      </Button>
+                    </div>
                   </div>
                 )}
 
+                <div className="unified-sheet-body" onFocusCapture={handleFormFocusCapture}>
                 {errorMsg && (
                   <div className="water-auth-error" role="alert">
                     <AlertCircle size={16} />
@@ -511,10 +561,10 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                   </div>
                 )}
 
-                <form onSubmit={handleSubmit} className="water-auth-form unified-auth-form" autoComplete="on">
+                <form ref={formRef} onSubmit={handleSubmit} className="water-auth-form unified-auth-form" autoComplete="on" noValidate>
                   {mode === 'login' ? (
                     <>
-                      <div className="water-field">
+                      <div className="water-field" data-field="identifier">
                         <label htmlFor={`login-id-${role}`}>
                           {role === 'admin' ? 'Owner Email or ID' : 'Email or Mobile Number'}
                         </label>
@@ -527,13 +577,13 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                             autoComplete="username"
                             placeholder={role === 'admin' ? 'Enter owner email' : 'Email or 10-digit mobile'}
                             value={identifier}
-                            onChange={(e) => setIdentifier(e.target.value)}
-                            required
+                            onChange={(e) => { setIdentifier(e.target.value); clearFieldError('identifier'); }}
                           />
                         </div>
+                        {fieldErrors.identifier && <small className="field-inline-error">{fieldErrors.identifier}</small>}
                       </div>
 
-                      <div className="water-field">
+                      <div className="water-field" data-field="password">
                         <label htmlFor={`login-pw-${role}`}>Password</label>
                         <div className="water-input-wrap">
                           <Lock size={17} className="water-input-icon" />
@@ -544,8 +594,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                             autoComplete="current-password"
                             placeholder="Enter your password"
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
+                            onChange={(e) => { setPassword(e.target.value); clearFieldError('password'); }}
                           />
                           <Button
                             variant="icon"
@@ -557,6 +606,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                             {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                           </Button>
                         </div>
+                        {fieldErrors.password && <small className="field-inline-error">{fieldErrors.password}</small>}
                       </div>
 
                       <div className="unified-login-options">
@@ -577,7 +627,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                     <>
                       {role === 'dealer' ? (
                         <>
-                          <div className="water-field">
+                          <div className="water-field" data-field="businessName">
                             <label htmlFor="reg-biz-name">Business Name</label>
                             <div className="water-input-wrap">
                               <Building2 size={17} className="water-input-icon" />
@@ -588,13 +638,13 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                                 autoComplete="organization"
                                 placeholder="e.g., Posikrot Water Traders"
                                 value={businessName}
-                                onChange={(e) => setBusinessName(e.target.value)}
-                                required
+                                onChange={(e) => { setBusinessName(e.target.value); clearFieldError('businessName'); }}
                               />
                             </div>
+                            {fieldErrors.businessName && <small className="field-inline-error">{fieldErrors.businessName}</small>}
                           </div>
 
-                          <div className="water-field">
+                          <div className="water-field" data-field="contactName">
                             <label htmlFor="reg-contact-name">Contact Name</label>
                             <div className="water-input-wrap">
                               <UserIcon size={17} className="water-input-icon" />
@@ -605,14 +655,14 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                                 autoComplete="name"
                                 placeholder="Full name of owner/contact"
                                 value={contactName}
-                                onChange={(e) => setContactName(e.target.value)}
-                                required
+                                onChange={(e) => { setContactName(e.target.value); clearFieldError('contactName'); }}
                               />
                             </div>
+                            {fieldErrors.contactName && <small className="field-inline-error">{fieldErrors.contactName}</small>}
                           </div>
                         </>
                       ) : (
-                        <div className="water-field">
+                        <div className="water-field" data-field="name">
                           <label htmlFor={`reg-name-${role}`}>Full Name</label>
                           <div className="water-input-wrap">
                             <UserIcon size={17} className="water-input-icon" />
@@ -623,15 +673,14 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                               autoComplete="name"
                               placeholder="Enter your full name"
                               value={name}
-                              onChange={(e) => setName(e.target.value)}
-                              required
+                              onChange={(e) => { setName(e.target.value); clearFieldError('name'); }}
                             />
                           </div>
                           {fieldErrors.name && <small className="field-inline-error">{fieldErrors.name}</small>}
                         </div>
                       )}
 
-                      <div className="water-field">
+                      <div className="water-field" data-field="phone">
                         <label htmlFor={`reg-mobile-${role}`}>Mobile Number</label>
                         <div className="water-input-wrap">
                           <Phone size={17} className="water-input-icon" />
@@ -642,14 +691,13 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                             autoComplete="tel"
                             placeholder="10-digit mobile number"
                             value={mobile}
-                            onChange={(e) => setMobile(e.target.value)}
-                            required
+                            onChange={(e) => { setMobile(e.target.value); clearFieldError('phone'); }}
                           />
                         </div>
                         {fieldErrors.phone && <small className="field-inline-error">{fieldErrors.phone}</small>}
                       </div>
 
-                      <div className="water-field">
+                      <div className="water-field" data-field="email">
                         <label htmlFor={`reg-email-${role}`}>Email Address</label>
                         <div className="water-input-wrap">
                           <Mail size={17} className="water-input-icon" />
@@ -660,48 +708,56 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                             autoComplete="email"
                             placeholder="you@example.com"
                             value={email}
-                            onChange={(e) => setEmail(e.target.value)}
-                            required
+                            onChange={(e) => { setEmail(e.target.value); clearFieldError('email'); }}
                           />
                         </div>
                         {fieldErrors.email && <small className="field-inline-error">{fieldErrors.email}</small>}
                       </div>
 
                       {(role === 'dealer' || role === 'partner') && (
-                        <div className="water-field">
+                        <div className="water-field" data-field={role === 'dealer' ? 'businessAddress' : 'homeAddress'}>
                           <label htmlFor={`reg-addr-${role}`}>
                             {role === 'dealer' ? 'Business Address' : 'Home Address'}
                           </label>
                           <div className="water-input-wrap">
                             <MapPin size={17} className="water-input-icon" />
                             <input
+                              ref={addrInputRef}
                               id={`reg-addr-${role}`}
                               name="street-address"
                               type="text"
                               autoComplete="street-address"
-                              placeholder={role === 'dealer' ? 'Shop / godown address' : 'Your home address'}
+                              placeholder={role === 'dealer' ? 'Shop / godown address (min 10 chars)' : 'Your home address (min 10 chars)'}
                               value={address}
-                              onChange={(e) => setAddress(e.target.value)}
-                              required
+                              onChange={(e) => {
+                                setAddress(e.target.value);
+                                clearFieldError(role === 'dealer' ? 'businessAddress' : 'homeAddress');
+                                if (e.target.value.trim().length >= 10) setLocFallbackHint('');
+                              }}
                             />
                           </div>
-                          {fieldErrors.homeAddress && <small className="field-inline-error">{fieldErrors.homeAddress}</small>}
-                          {role === 'partner' && (
-                            <div style={{ marginTop: '6px' }}>
-                              <Button
-                                type="button"
-                                variant="secondary"
-                                size="sm"
-                                onClick={handleCapturePartnerLocation}
-                                loading={locLoading}
-                                leftIcon={<MapPin size={14} />}
-                              >
-                                {homeLat !== undefined && homeLng !== undefined
-                                  ? 'Location pinned ✓'
-                                  : 'Use my current location'}
-                              </Button>
-                            </div>
+                          {(fieldErrors.homeAddress || fieldErrors.businessAddress) && (
+                            <small className="field-inline-error">
+                              {role === 'dealer' ? fieldErrors.businessAddress : fieldErrors.homeAddress}
+                            </small>
                           )}
+                          {locFallbackHint && (
+                            <small className="unified-loc-hint" role="status">{locFallbackHint}</small>
+                          )}
+                          <div style={{ marginTop: '6px' }}>
+                            <Button
+                              type="button"
+                              variant="secondary"
+                              size="sm"
+                              onClick={handleCaptureLocation}
+                              loading={locLoading}
+                              leftIcon={<MapPin size={14} />}
+                            >
+                              {homeLat !== undefined && homeLng !== undefined
+                                ? 'Location pinned ✓'
+                                : 'Use my current location'}
+                            </Button>
+                          </div>
                         </div>
                       )}
 
@@ -723,7 +779,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                         </div>
                       )}
 
-                      <div className="water-field">
+                      <div className="water-field" data-field="password">
                         <label htmlFor={`reg-pw-${role}`}>Password (min 8 chars)</label>
                         <div className="water-input-wrap">
                           <Lock size={17} className="water-input-icon" />
@@ -734,8 +790,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                             autoComplete="new-password"
                             placeholder="Create a strong password"
                             value={password}
-                            onChange={(e) => setPassword(e.target.value)}
-                            required
+                            onChange={(e) => { setPassword(e.target.value); clearFieldError('password'); }}
                           />
                           <Button
                             variant="icon"
@@ -762,7 +817,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                       </div>
 
                       {(role === 'customer' || role === 'partner') && (
-                        <div className="water-field">
+                        <div className="water-field" data-field="confirmPassword">
                           <label htmlFor="reg-confirm-pw">Confirm Password</label>
                           <div className="water-input-wrap">
                             <Lock size={17} className="water-input-icon" />
@@ -773,8 +828,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                               autoComplete="new-password"
                               placeholder="Re-enter password"
                               value={confirmPassword}
-                              onChange={(e) => setConfirmPassword(e.target.value)}
-                              required
+                              onChange={(e) => { setConfirmPassword(e.target.value); clearFieldError('confirmPassword'); }}
                             />
                           </div>
                           {(fieldErrors.confirmPassword || (confirmPassword && confirmPassword !== password)) && (
@@ -787,11 +841,17 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                     </>
                   )}
 
+                  {validationSummary && (
+                    <div className="unified-validation-summary" role="status">
+                      <AlertCircle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
+                      <span>{validationSummary}</span>
+                    </div>
+                  )}
+
                   <SwipeToLogin
-                    label={mode === 'login' ? `Swipe to log in` : `Swipe to sign up`}
+                    label={mode === 'login' ? 'Swipe to log in' : 'Swipe to sign up'}
                     loadingLabel={mode === 'login' ? 'Signing in…' : 'Creating account…'}
-                    disabled={!isFormValid}
-                    disabledHint="Fill in required fields"
+                    fallbackLabel={mode === 'login' ? 'Trouble swiping? Tap here to log in' : 'Trouble swiping? Tap here to sign up'}
                     loading={loading}
                     errorTrigger={errorTrigger}
                     onSubmit={() => handleSubmit()}
@@ -818,6 +878,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                     </Button>
                   </div>
                 )}
+                </div>
               </>
             )}
           </section>
