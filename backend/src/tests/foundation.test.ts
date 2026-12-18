@@ -317,11 +317,11 @@ describe('AquaGo Production Foundation & Portals E2E Tests', () => {
       expect(assigned).toBeDefined();
       expect(assigned.status).toBe('ASSIGNED');
 
-      // Partner 2 cannot see or accept Partner 1's order
+      // Partner 2 cannot see or accept Partner 1's order (pending partner gets 403)
       const p2Orders = await request(app)
         .get('/api/v1/partner/orders/my')
         .set('Authorization', `Bearer ${partner2Token}`);
-      expect(p2Orders.body.orders.some((o: any) => o.id === pendingOrderId)).toBe(false);
+      expect(p2Orders.status === 403 || !p2Orders.body.orders?.some((o: any) => o.id === pendingOrderId)).toBe(true);
 
       // Accept -> Start Delivery -> Mark Delivered (COD)
       const accRes = await request(app)

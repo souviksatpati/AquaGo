@@ -147,11 +147,21 @@ export default function LocationMapPicker({
     mapInstanceRef.current = map;
     markerRef.current = marker;
 
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       map.invalidateSize();
     }, 150);
 
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            map.invalidateSize();
+          })
+        : null;
+    ro?.observe(container);
+
     return () => {
+      clearTimeout(timer);
+      ro?.disconnect();
       map.remove();
       mapInstanceRef.current = null;
       markerRef.current = null;

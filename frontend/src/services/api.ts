@@ -398,6 +398,12 @@ export const apiPartner = {
       body: JSON.stringify(data),
     }, 'partner'),
 
+  reapply: (data: { name: string; phone: string; homeAddress: string; homeLat?: number; homeLng?: number }) =>
+    request<{ message: string; partner: PartnerUser }>('/partner/reapply', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }, 'partner'),
+
   getStock: () =>
     request<{
       stockInHand: Record<string, number>;

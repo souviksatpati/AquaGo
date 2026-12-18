@@ -306,10 +306,16 @@ export class AuthController {
   async registerPartner(req: Request, res: Response): Promise<void> {
     try {
       const schema = z.object({
-        email: z.string().email(),
-        password: z.string().min(8),
-        name: z.string().min(2),
-        phone: z.string().min(10),
+        email: z.string().trim().email('Please enter a valid email address.'),
+        password: z.string().min(8, 'Password must be at least 8 characters.'),
+        name: z.string().trim().min(2, 'Full name must be at least 2 characters.'),
+        phone: z
+          .string()
+          .trim()
+          .refine(
+            (v) => v.replace(/\D/g, '').length >= 10 && v.replace(/\D/g, '').length <= 15,
+            'Please enter a valid 10-digit mobile number.'
+          ),
         address: z.string().optional(),
         homeAddress: z.string().optional(),
         homeLat: z.number().optional(),
@@ -331,7 +337,22 @@ export class AuthController {
         ...result,
       });
     } catch (err: any) {
-      res.status(400).json({ error: err.message || 'Partner registration failed' });
+      if (err instanceof z.ZodError) {
+        const fieldErrors: Record<string, string> = {};
+        for (const issue of err.issues) {
+          const key = String(issue.path[0] || 'form');
+          if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+        }
+        res.status(400).json({
+          error: err.issues[0]?.message || 'Please check your registration details.',
+          fieldErrors,
+        });
+        return;
+      }
+      res.status(err?.statusCode || 400).json({
+        error: err.message || 'Partner registration failed',
+        ...(err?.fieldErrors ? { fieldErrors: err.fieldErrors } : {}),
+      });
     }
   }
 

@@ -526,7 +526,7 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
   }
 
   return (
-    <div className="shop-page-wrap">
+    <div className={`shop-page-wrap ${cartSummary.totalItems > 0 ? 'has-sticky-cart' : ''}`}>
       <div className="shop-page-header">
         <div>
           <h1>Dealer Wholesale Order</h1>
@@ -669,26 +669,28 @@ export default function DealerDashboard({ onNotify }: DealerDashboardProps) {
       )}
 
       {cartSummary.totalItems > 0 && (
-        <div className="sticky-cart-bar">
-          <div className="sticky-cart-info">
-            <strong>
-              {cartSummary.totalItems} {cartSummary.totalItems === 1 ? 'item' : 'items'}
-            </strong>
-            <span>·</span>
-            <strong>₹{(cartSummary.totalPaise / 100).toFixed(0)}</strong>
+        <div className="sticky-cart-bar-wrap">
+          <div className="sticky-cart-bar">
+            <div className="sticky-cart-info">
+              <strong>
+                {cartSummary.totalItems} {cartSummary.totalItems === 1 ? 'item' : 'items'}
+              </strong>
+              <span>·</span>
+              <strong>₹{(cartSummary.totalPaise / 100).toFixed(0)}</strong>
+            </div>
+            <Button
+              variant="primary"
+              size="sm"
+              className="sticky-checkout-btn"
+              rightIcon={<ArrowRight size={16} />}
+              onClick={() => {
+                setIdempotencyKey(`dealer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+                setCheckoutStep(1);
+              }}
+            >
+              Checkout
+            </Button>
           </div>
-          <Button
-            variant="primary"
-            size="sm"
-            className="sticky-checkout-btn"
-            rightIcon={<ArrowRight size={16} />}
-            onClick={() => {
-              setIdempotencyKey(`dealer-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
-              setCheckoutStep(1);
-            }}
-          >
-            Checkout
-          </Button>
         </div>
       )}
     </div>

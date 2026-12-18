@@ -193,7 +193,7 @@ export class AssignmentService {
             },
           },
         });
-      });
+      }, { timeout: 30000, maxWait: 15000 });
     }
 
     if (unaccepted.length > 0) {

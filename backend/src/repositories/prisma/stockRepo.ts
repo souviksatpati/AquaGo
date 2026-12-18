@@ -97,7 +97,7 @@ export class PrismaStockRepo implements IStockRepo {
           createdAt: movement.createdAt.toISOString(),
         },
       };
-    });
+    }, { timeout: 30000, maxWait: 15000 });
   }
 
   async recordMovement(movement: {

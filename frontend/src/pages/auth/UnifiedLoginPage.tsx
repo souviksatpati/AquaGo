@@ -140,11 +140,15 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
   const [address, setAddress] = useState('');
+  const [homeLat, setHomeLat] = useState<number | undefined>(undefined);
+  const [homeLng, setHomeLng] = useState<number | undefined>(undefined);
+  const [locLoading, setLocLoading] = useState(false);
   const [gstin, setGstin] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [errorTrigger, setErrorTrigger] = useState(0);
   const [pendingApprovalInfo, setPendingApprovalInfo] = useState<{
     role: 'dealer' | 'partner';
@@ -191,6 +195,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
     }
     setSearchParams(nextParams, { replace: true });
     setErrorMsg('');
+    setFieldErrors({});
     setPassword('');
     setConfirmPassword('');
     setPendingApprovalInfo(null);
@@ -200,6 +205,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
     if (role === 'admin' && nextMode === 'signup') return;
     setMode(nextMode);
     setErrorMsg('');
+    setFieldErrors({});
     setPendingApprovalInfo(null);
     const nextParams = new URLSearchParams(searchParams);
     nextParams.set('role', role);
@@ -224,12 +230,15 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
     email.trim().includes('@') &&
     address.trim().length >= 4 &&
     password.length >= 8;
+  const mobileDigits = mobile.replace(/\D/g, '');
   const isPartnerSignupValid =
     name.trim().length >= 2 &&
-    mobile.trim().length >= 10 &&
-    email.trim().includes('@') &&
+    mobileDigits.length >= 10 &&
+    mobileDigits.length <= 15 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) &&
     address.trim().length >= 4 &&
-    password.length >= 8;
+    password.length >= 8 &&
+    password === confirmPassword;
 
   const isFormValid =
     mode === 'login'
@@ -242,14 +251,47 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
       ? isPartnerSignupValid
       : false;
 
+  const handleCapturePartnerLocation = () => {
+    if (!navigator.geolocation) {
+      onNotify?.('Location is not supported by your browser.', 'warning');
+      return;
+    }
+    setLocLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setHomeLat(pos.coords.latitude);
+        setHomeLng(pos.coords.longitude);
+        setLocLoading(false);
+        onNotify?.('Current location pinned!', 'success');
+      },
+      () => {
+        setLocLoading(false);
+        onNotify?.('Location access denied. You can still sign up with your home address.', 'info');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  };
+
   const handleSubmit = async (e?: FormEvent) => {
     if (e) e.preventDefault();
     if (!isFormValid || loading) {
+      if (mode === 'signup' && role === 'partner') {
+        const nextFieldErrors: Record<string, string> = {};
+        if (name.trim().length < 2) nextFieldErrors.name = 'Full name must be at least 2 characters.';
+        if (mobileDigits.length < 10 || mobileDigits.length > 15) nextFieldErrors.phone = 'Please enter a valid 10-digit mobile number.';
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nextFieldErrors.email = 'Please enter a valid email address.';
+        if (address.trim().length < 4) nextFieldErrors.homeAddress = 'Please enter your complete home address.';
+        if (password.length < 8) nextFieldErrors.password = 'Password must be at least 8 characters.';
+        if (confirmPassword !== password) nextFieldErrors.confirmPassword = 'Passwords do not match.';
+        setFieldErrors(nextFieldErrors);
+        setErrorMsg(Object.values(nextFieldErrors)[0] || 'Please fix the highlighted fields.');
+      }
       setErrorTrigger((n) => n + 1);
       return;
     }
 
     setErrorMsg('');
+    setFieldErrors({});
     setLoading(true);
     try {
       localStorage.setItem(LAST_ROLE_KEY, role);
@@ -310,16 +352,21 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
             password,
             homeAddress: address.trim(),
             address: address.trim(),
+            homeLat,
+            homeLng,
           });
           setPendingApprovalInfo({
             role: 'partner',
-            title: 'Waiting for approval',
+            title: 'Waiting for owner approval',
             message: `Thank you, ${name.trim()}! Your delivery partner application is waiting for owner approval.`,
           });
           onNotify?.('Partner application submitted for approval.', 'info');
         }
       }
     } catch (err: any) {
+      if (err?.data?.fieldErrors && typeof err.data.fieldErrors === 'object') {
+        setFieldErrors(err.data.fieldErrors);
+      }
       setErrorMsg(err?.message || 'Authentication failed. Please check your details.');
       setErrorTrigger((n) => n + 1);
     } finally {
@@ -580,6 +627,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                               required
                             />
                           </div>
+                          {fieldErrors.name && <small className="field-inline-error">{fieldErrors.name}</small>}
                         </div>
                       )}
 
@@ -598,6 +646,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                             required
                           />
                         </div>
+                        {fieldErrors.phone && <small className="field-inline-error">{fieldErrors.phone}</small>}
                       </div>
 
                       <div className="water-field">
@@ -615,6 +664,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                             required
                           />
                         </div>
+                        {fieldErrors.email && <small className="field-inline-error">{fieldErrors.email}</small>}
                       </div>
 
                       {(role === 'dealer' || role === 'partner') && (
@@ -635,6 +685,23 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                               required
                             />
                           </div>
+                          {fieldErrors.homeAddress && <small className="field-inline-error">{fieldErrors.homeAddress}</small>}
+                          {role === 'partner' && (
+                            <div style={{ marginTop: '6px' }}>
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={handleCapturePartnerLocation}
+                                loading={locLoading}
+                                leftIcon={<MapPin size={14} />}
+                              >
+                                {homeLat !== undefined && homeLng !== undefined
+                                  ? 'Location pinned ✓'
+                                  : 'Use my current location'}
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       )}
 
@@ -680,6 +747,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                             {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
                           </Button>
                         </div>
+                        {fieldErrors.password && <small className="field-inline-error">{fieldErrors.password}</small>}
                         {password && (
                           <div className="password-strength-bar">
                             <div className="strength-track">
@@ -693,7 +761,7 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                         )}
                       </div>
 
-                      {role === 'customer' && (
+                      {(role === 'customer' || role === 'partner') && (
                         <div className="water-field">
                           <label htmlFor="reg-confirm-pw">Confirm Password</label>
                           <div className="water-input-wrap">
@@ -709,8 +777,10 @@ export default function UnifiedLoginPage({ onNotify }: UnifiedLoginPageProps) {
                               required
                             />
                           </div>
-                          {confirmPassword && confirmPassword !== password && (
-                            <small className="field-inline-error">Passwords do not match</small>
+                          {(fieldErrors.confirmPassword || (confirmPassword && confirmPassword !== password)) && (
+                            <small className="field-inline-error">
+                              {fieldErrors.confirmPassword || 'Passwords do not match'}
+                            </small>
                           )}
                         </div>
                       )}

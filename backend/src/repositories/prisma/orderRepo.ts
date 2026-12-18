@@ -324,7 +324,7 @@ export class PrismaOrderRepo implements IOrderRepo {
       });
 
       return fresh ? mapPrismaOrder(fresh) : null;
-    });
+    }, { timeout: 30000, maxWait: 15000 });
   }
 
   async list(filters?: {

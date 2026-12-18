@@ -822,7 +822,7 @@ export default function PortalDashboard({ onNotify }: PortalDashboardProps) {
 
   // ─── CUSTOMER ORDER SHOPPING CATALOG ───
   return (
-    <div className="portal-page-wrap portal-shop-wrap">
+    <div className={`portal-page-wrap portal-shop-wrap ${cartDetails.totalItems > 0 ? 'has-sticky-cart' : ''}`}>
       <div className="portal-page-header">
         <div>
           <h1>Order Pure Water</h1>

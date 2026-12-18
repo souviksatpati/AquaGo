@@ -473,7 +473,10 @@ export class AdminController {
 
   async rejectPartner(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
-      const reason = req.body.reason || 'Application criteria not met';
+      const reason = String(req.body.reason || '').trim();
+      if (!reason) {
+        throw new BadRequestError('Rejection reason is required.');
+      }
       const updated = await partnerRepo.update(req.params.id, {
         status: 'rejected',
         rejectionReason: reason,

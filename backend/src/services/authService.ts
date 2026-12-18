@@ -271,30 +271,55 @@ export class AuthService {
     homeLat?: number;
     homeLng?: number;
   }): Promise<{ user: PartnerUser; token: string }> {
-    const existing = await userRepo.findByEmail(data.email);
+    const cleanEmail = data.email.toLowerCase().trim();
+    const cleanPhone = data.phone.trim();
+    const cleanAddress = (data.homeAddress || data.address || '').trim();
+
+    if (cleanAddress.length < 4) {
+      const err: any = new Error('Please enter your complete home address.');
+      err.fieldErrors = { homeAddress: 'Please enter your complete home address.' };
+      throw err;
+    }
+
+    const existing = await userRepo.findByEmail(cleanEmail);
     if (existing) {
-      throw new Error('An account with this email address already exists.');
+      const err: any = new Error('This email address is already registered.');
+      err.statusCode = 409;
+      err.fieldErrors = { email: 'This email address is already registered.' };
+      throw err;
+    }
+
+    const existingPhone = await prisma.user.findUnique({ where: { phone: cleanPhone } });
+    if (existingPhone) {
+      const err: any = new Error('This mobile number is already registered.');
+      err.statusCode = 409;
+      err.fieldErrors = { phone: 'This mobile number is already registered.' };
+      throw err;
     }
 
     const check = validateStrongPassword(data.password);
-    if (!check.valid) throw new Error(check.message);
+    if (!check.valid) {
+      const err: any = new Error(check.message);
+      err.fieldErrors = { password: check.message };
+      throw err;
+    }
 
     const passwordHash = await bcrypt.hash(data.password, 10);
     const now = new Date().toISOString();
 
     const newPartner: PartnerUser = {
       id: `PART-${Date.now().toString(36).toUpperCase()}`,
-      email: data.email.toLowerCase().trim(),
+      email: cleanEmail,
       passwordHash,
       name: data.name.trim(),
-      phone: data.phone.trim(),
+      phone: cleanPhone,
       role: 'partner',
       status: 'pending',
-      address: data.address || data.homeAddress || '',
-      homeAddress: data.address || data.homeAddress || '',
+      address: cleanAddress,
+      homeAddress: cleanAddress,
       homeLat: typeof data.homeLat === 'number' ? data.homeLat : undefined,
       homeLng: typeof data.homeLng === 'number' ? data.homeLng : undefined,
-      isActive: true,
+      isActive: false,
       isOnline: false,
       rating: 5.0,
       totalDeliveries: 0,
@@ -311,7 +336,17 @@ export class AuthService {
   }
 
   async loginPartner(emailOrPhone: string, password: string): Promise<{ user: PartnerUser; token: string }> {
-    const user = await userRepo.findByEmail(emailOrPhone);
+    const trimmed = emailOrPhone.trim();
+    let user = await userRepo.findByEmail(trimmed);
+    if (!user) {
+      const byPhone = await prisma.user.findFirst({
+        where: { phone: trimmed, role: 'DELIVERY_PARTNER' },
+        select: { id: true },
+      });
+      if (byPhone) {
+        user = await userRepo.findById(byPhone.id);
+      }
+    }
     const roleLower = user
       ? String(user.role).toLowerCase() === 'delivery_partner'
         ? 'partner'
@@ -320,6 +355,10 @@ export class AuthService {
 
     if (!user || roleLower !== 'partner') {
       throw new Error('Invalid credentials');
+    }
+
+    if (user.isBlocked) {
+      throw new Error('Your delivery partner account has been blocked. Please contact the owner.');
     }
 
     if (!user.passwordHash) {

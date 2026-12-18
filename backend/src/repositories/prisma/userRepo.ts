@@ -213,8 +213,10 @@ export class PrismaUserRepo implements IUserRepo {
                 mobile: cleanPhone || '',
                 email: user.email.toLowerCase().trim(),
                 address: (user as PartnerUser).homeAddress || (user as PartnerUser).address || '',
+                lat: (user as PartnerUser).homeLat ?? null,
+                lng: (user as PartnerUser).homeLng ?? null,
                 status: ((user as PartnerUser).status ? String((user as PartnerUser).status).toUpperCase() : 'PENDING') as any,
-                isActive: (user as PartnerUser).isActive ?? true,
+                isActive: (user as PartnerUser).isActive ?? false,
                 isOnline: (user as PartnerUser).isOnline ?? false,
               },
             }
@@ -284,6 +286,8 @@ export class PrismaUserRepo implements IUserRepo {
     if (existing.role === 'DELIVERY_PARTNER' && existing.partnerProfile) {
       const partUpdates: any = {};
       const p = updates as Partial<PartnerUser>;
+      if (updates.name !== undefined) partUpdates.name = updates.name;
+      if (updates.phone !== undefined) partUpdates.mobile = updates.phone ? updates.phone.trim() : '';
       if (p.status !== undefined) partUpdates.status = String(p.status).toUpperCase();
       if (p.rejectionReason !== undefined) partUpdates.rejectionReason = p.rejectionReason;
       if (p.homeAddress !== undefined || p.address !== undefined) partUpdates.address = p.homeAddress || p.address;

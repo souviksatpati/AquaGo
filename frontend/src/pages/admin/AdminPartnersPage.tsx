@@ -164,11 +164,13 @@ export default function AdminPartnersPage({ onNotify }: AdminPartnersPageProps) 
   const handleRejectSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!rejectTarget) return;
+    const trimmedReason = rejectReason.trim();
+    if (!trimmedReason) {
+      onNotify?.('Please enter a rejection reason.', 'error');
+      return;
+    }
     try {
-      await apiAdmin.rejectPartner(
-        rejectTarget.id,
-        rejectReason.trim() || 'Application not approved'
-      );
+      await apiAdmin.rejectPartner(rejectTarget.id, trimmedReason);
       setRejectTarget(null);
       setRejectReason('');
       onNotify?.('Partner application rejected.', 'info');

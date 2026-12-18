@@ -30,7 +30,7 @@ interface PartnerDashboardProps {
 type PartnerTab = 'assigned' | 'active' | 'completed';
 
 export default function PartnerDashboard({ onNotify }: PartnerDashboardProps) {
-  const { partner, refreshSessions } = useAuth();
+  const { partner, refreshSessions, updatePartnerSession } = useAuth();
 
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,16 +92,31 @@ export default function PartnerDashboard({ onNotify }: PartnerDashboardProps) {
     [isApprovedAndActive, onNotify]
   );
 
-  // Initial fetch + 10s polling for new assignments
+  // Initial fetch + 10s polling for new assignments (or approval status when pending)
   useEffect(() => {
     if (!isApprovedAndActive) {
       setLoading(false);
-      return;
+      const pollStatus = async () => {
+        try {
+          const res = await apiPartner.getProfile();
+          if (res?.partner) {
+            updatePartnerSession(res.partner);
+            if (String(res.partner.status).toLowerCase() === 'approved' && res.partner.isActive !== false) {
+              onNotify?.('Your delivery partner application was approved!', 'success');
+            }
+          }
+        } catch {
+          // ignore transient poll error
+        }
+      };
+      pollStatus();
+      const statusInterval = setInterval(pollStatus, 10000);
+      return () => clearInterval(statusInterval);
     }
     fetchOrders(false);
     const interval = setInterval(() => fetchOrders(true), 10000);
     return () => clearInterval(interval);
-  }, [isApprovedAndActive, fetchOrders]);
+  }, [isApprovedAndActive, fetchOrders, updatePartnerSession, onNotify]);
 
   if (!isApprovedAndActive) {
     return <PartnerPendingScreen onNotify={onNotify} />;

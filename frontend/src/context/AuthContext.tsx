@@ -52,6 +52,7 @@ interface AuthContextValue {
   adminLogin: (email: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   updateProfile: (data: Partial<CustomerUser>) => Promise<CustomerUser>;
+  updatePartnerSession: (updated: PartnerUser) => void;
   refreshSessions: () => void;
 }
 
@@ -257,6 +258,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return updated;
   };
 
+  const updatePartnerSession = useCallback((updated: PartnerUser) => {
+    const existing = getSession<PartnerUser>('partner');
+    const token = existing?.token || '';
+    saveSession('partner', { token, user: updated });
+    setPartner(updated);
+  }, []);
+
   const user = customer || dealer || partner || admin;
   const isAuthenticated = Boolean(user);
 
@@ -290,6 +298,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         adminLogin,
         logout,
         updateProfile,
+        updatePartnerSession,
         refreshSessions: syncFromStorage,
       }}
     >

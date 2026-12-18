@@ -830,7 +830,7 @@ a.water-primary-btn,
   position: fixed;
   inset: 0;
   background: rgba(15, 23, 42, 0.45);
-  z-index: 60;
+  z-index: 120;
   display: flex;
   align-items: flex-end;
   justify-content: center;
@@ -843,7 +843,8 @@ a.water-primary-btn,
   color: var(--text);
   border-radius: 22px 22px 0 0;
   padding: 1.25rem;
-  max-height: 75dvh;
+  padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow-y: auto;
 }
 
@@ -1737,6 +1738,16 @@ a.water-primary-btn,
 [data-theme="dark"] .role-accent-partner .unified-hero-title { color: var(--accent); }
 .role-accent-admin .unified-hero-title { color: var(--primary-strong); }
 [data-theme="dark"] .role-accent-admin .unified-hero-title { color: var(--cyan); }
+
+/* Prevent iOS auto-zoom on mobile inputs (minimum 16px) */
+@media (max-width: 767px) {
+  input,
+  select,
+  textarea,
+  .form-input {
+    font-size: max(16px, 1rem) !important;
+  }
+}
 
 /* ─── OWNER PORTAL MOBILE 2-COLUMN STATS ─── */
 @media (max-width: 639px) {

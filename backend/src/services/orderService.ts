@@ -275,7 +275,7 @@ export class OrderService {
       });
 
       return newOrder;
-    }, { timeout: 15000, maxWait: 10000 });
+    }, { timeout: 30000, maxWait: 15000 });
 
     // 4. Immediately trigger auto-assignment
     const mapped = mapPrismaOrder(createdOrder);
@@ -492,7 +492,7 @@ export class OrderService {
       });
 
       return ord;
-    });
+    }, { timeout: 30000, maxWait: 15000 });
 
     // 4. Partner freed up an order slot -> trigger assignment queue for pending orders!
     assignmentService.processPendingQueue().catch(() => { });
@@ -594,7 +594,7 @@ export class OrderService {
       });
 
       return ord;
-    });
+    }, { timeout: 30000, maxWait: 15000 });
 
     // If order was ASSIGNED to a partner, free up that partner's slot and re-run queue
     if (order.partnerId) {
@@ -652,7 +652,7 @@ export class OrderService {
       });
 
       return ord;
-    });
+    }, { timeout: 30000, maxWait: 15000 });
 
     notificationRepo.create({
       recipientRole: 'DELIVERY_PARTNER',

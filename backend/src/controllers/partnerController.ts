@@ -7,7 +7,7 @@ import { z } from 'zod';
 import type { AuthenticatedRequest } from '../middleware/auth.js';
 import { orderService } from '../services/orderService.js';
 import { assignmentService } from '../services/assignmentService.js';
-import { partnerRepo, orderRepo, notificationRepo, prisma } from '../repositories/index.js';
+import { partnerRepo, orderRepo, notificationRepo, auditRepo, prisma } from '../repositories/index.js';
 import type { PartnerUser } from '../types/index.js';
 
 export class PartnerController {
@@ -74,12 +74,65 @@ export class PartnerController {
         phone: z.string().min(10).optional(),
         address: z.string().optional(),
         homeAddress: z.string().optional(),
+        homeLat: z.number().optional(),
+        homeLng: z.number().optional(),
       });
       const data = schema.parse(req.body);
       const updated = await partnerRepo.update(req.user!.id, data);
       res.json({ message: 'Profile updated successfully', partner: updated });
     } catch (err: any) {
       res.status(400).json({ error: err.message });
+    }
+  }
+
+  async reapply(req: AuthenticatedRequest, res: Response): Promise<void> {
+    try {
+      const partner = await partnerRepo.findById(req.user!.id);
+      if (!partner) {
+        res.status(404).json({ error: 'Partner account not found.' });
+        return;
+      }
+      const status = String(partner.status || '').toLowerCase();
+      if (status !== 'rejected') {
+        res.status(400).json({ error: 'Only rejected applications can re-apply.' });
+        return;
+      }
+
+      const schema = z.object({
+        name: z.string().trim().min(2, 'Full name must be at least 2 characters.'),
+        phone: z.string().trim().min(10, 'Please enter a valid 10-digit mobile number.'),
+        homeAddress: z.string().trim().min(4, 'Please enter your complete home address.'),
+        homeLat: z.number().optional(),
+        homeLng: z.number().optional(),
+      });
+      const data = schema.parse(req.body);
+
+      const updated = await partnerRepo.update(partner.id, {
+        name: data.name,
+        phone: data.phone,
+        homeAddress: data.homeAddress,
+        address: data.homeAddress,
+        homeLat: data.homeLat,
+        homeLng: data.homeLng,
+        status: 'pending',
+        rejectionReason: null as any,
+        isActive: false,
+        isOnline: false,
+      });
+
+      auditRepo.record({
+        action: 'PARTNER_REAPPLIED',
+        entityType: 'partner',
+        entityId: partner.id,
+        details: `Partner ${data.name} updated details and re-applied`,
+        performedBy: partner.email,
+        userId: partner.id,
+      }).catch(() => {});
+
+      res.json({ message: 'Application re-submitted for owner approval.', partner: updated });
+    } catch (err: any) {
+      const msg = err instanceof z.ZodError ? err.issues[0]?.message || 'Invalid details' : err.message;
+      res.status(400).json({ error: msg });
     }
   }
 
